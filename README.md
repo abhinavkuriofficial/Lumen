@@ -31,6 +31,7 @@ src/Lumen.Dock/         the dock: your apps, real icons, shapes, magnification
 src/Lumen.Motion/       minimize and restore animations (Dock, Swoop, Zoom, Fade, Slide)
 src/Lumen.Widgets/      desktop widgets: clock, calendar, system stats
 src/Lumen.Pill/         the Pill at the top: music, focus timer, charging
+src/Lumen.Spot/         Alt+Space launcher: apps, files, quick math, clipboard history
 ```
 
 ## Run it

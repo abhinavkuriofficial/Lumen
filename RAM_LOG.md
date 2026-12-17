@@ -11,6 +11,12 @@ Idle memory after each feature. Measured as Task Manager's "Memory" column
 | 2026-12-17 | v0.1 step 3: Motion (minimize/restore animations, 5 styles) | ~16-27 MB | 0% |
 | 2026-12-17 | v0.2: Home, Modules, Themes pages, 5 themes, Widgets (clock, calendar, stats), Game Mode | ~20-31 MB (widgets on or off) | 0% (stats widget: one check every 3 s) |
 | 2026-12-18 | v0.3: Pill (music, timer, charging), Pill page, welcome setup, Safe Mode | ~8-16 MB (dock, motion, pill), ~33-36 MB (everything on) | 0% (1 s tick only while a timer runs or the music card is open) |
+| 2026-12-18 | v0.5 step 1: Spot launcher (apps, files, quick math, clipboard history) | ~12 MB idle (Spot on, not opened); 3-7 MB after closing it | 0% (wakes only on the hotkey) |
+
+Notes for v0.5 step 1:
+- While the Spot box is open Lumen uses about 45-50 MB (app list, icons, Windows Search). When it
+  closes, icons are dropped and memory is handed back to Windows: 3-7 MB right after.
+- Lumen.Spot.dll loads only when Spot is on; System.Data.OleDb.dll only after the first file search.
 
 Notes for v0.3:
 - Release, 3 readings each: dock+motion 16.1 MB; dock+motion+pill 7.5 MB (Windows had just

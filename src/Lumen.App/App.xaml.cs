@@ -125,6 +125,11 @@ public partial class App : Application
             Lumen.Pill.PillModule.OnError = CrashLog.Write;
             return new Lumen.Pill.PillModule();
         });
+        Modules.Register("spot", () =>
+        {
+            Lumen.Spot.SpotModule.OnError = CrashLog.Write;
+            return new Lumen.Spot.SpotModule();
+        });
 
         // Blur only touches Lumen's own windows, so it needs no permission. It goes first
         // because the Dock asks whether it is on.

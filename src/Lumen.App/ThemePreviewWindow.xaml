@@ -94,6 +94,8 @@
                              Tag="M2,2 L7,2 L7,9 L2,9 Z M9,2 L14,2 L14,6 L9,6 Z M9,8 L14,8 L14,14 L9,14 Z M2,11 L7,11 L7,14 L2,14 Z" />
                 <RadioButton x:Name="NavPill" GroupName="Nav" Content="Pill" Style="{StaticResource Lumen.Nav}" Checked="Nav_Checked"
                              Tag="M5,4 L11,4 A4,4 0 0 1 11,12 L5,12 A4,4 0 0 1 5,4 Z M5,8 L8,8" />
+                <RadioButton x:Name="NavSpot" GroupName="Nav" Content="Spot" Style="{StaticResource Lumen.Nav}" Checked="Nav_Checked"
+                             Tag="M7,2 A5,5 0 1 0 7,12 A5,5 0 1 0 7,2 Z M10.5,10.5 L14,14" />
                 <RadioButton x:Name="NavDock" GroupName="Nav" Content="Dock" Style="{StaticResource Lumen.Nav}" Checked="Nav_Checked"
                              Tag="M1,10 L15,10 L15,14 L1,14 Z M3,7 L5,7 L5,10 L3,10 Z M7,6 L9,6 L9,10 L7,10 Z M11,7 L13,7 L13,10 L11,10 Z" />
                 <RadioButton x:Name="NavMotion" GroupName="Nav" Content="Motion" Style="{StaticResource Lumen.Nav}" Checked="Nav_Checked"
@@ -111,7 +113,7 @@
             <Grid x:Name="Pages" Margin="0,0,14,0">
                 <Grid.RenderTransform><TranslateTransform x:Name="PageSlide" /></Grid.RenderTransform>
 
-                <!-- Home, Modules, Themes, Widgets and Pill are built the first time you open them (saves memory) -->
+                <!-- Home, Modules, Themes, Widgets, Pill and Spot are built the first time you open them (saves memory) -->
                 <ContentControl x:Name="PageHost" Visibility="Collapsed" Focusable="False" />
 
                 <!-- ===== General ===== -->

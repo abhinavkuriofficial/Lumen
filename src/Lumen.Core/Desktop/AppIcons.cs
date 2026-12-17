@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Lumen.Dock;
+namespace Lumen.Core.Desktop;
 
 /// <summary>
 /// Gets an app's real, high-resolution icon from Windows (the same icon Explorer shows),
@@ -13,7 +13,7 @@ namespace Lumen.Dock;
 /// So we always ask for one of the real sizes at or above what we need (256 for anything
 /// over 48) and let WPF shrink it with high-quality scaling. Costs about 0.25 MB per app.
 /// </summary>
-internal static class AppIcons
+public static class AppIcons
 {
     public static BitmapSource? Load(string path, int pixelSize)
     {

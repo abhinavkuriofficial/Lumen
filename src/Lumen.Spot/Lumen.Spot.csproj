@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lumen.Spot: the Alt+Space launcher for apps, files, quick math and clipboard history. -->
+  <PropertyGroup>
+    <RootNamespace>Lumen.Spot</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lumen.Core\Lumen.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Reads the Windows Search index (the same one File Explorer uses) to find files. -->
+    <PackageReference Include="System.Data.OleDb" Version="8.0.1" />
+  </ItemGroup>
+</Project>

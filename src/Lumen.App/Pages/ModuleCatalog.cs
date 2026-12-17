@@ -24,7 +24,7 @@ internal static class ModuleCatalog
         new("pill", "Pill", "Music, timers and charging in one small shape at the top.",
             "M5,5 L11,5 A3,3 0 0 1 11,11 L5,11 A3,3 0 0 1 5,5 Z", true),
         new("spot", "Spot", "Alt+Space launcher for apps, files and quick math.",
-            "M7,2 A5,5 0 1 0 7,12 A5,5 0 1 0 7,2 Z M10.5,10.5 L14,14", false, "Coming in v0.5"),
+            "M7,2 A5,5 0 1 0 7,12 A5,5 0 1 0 7,2 Z M10.5,10.5 L14,14", true),
         new("bar", "Bar", "A top menu bar with search.",
             "M1,2 L15,2 L15,5 L1,5 Z M3,8 L13,8 M3,11 L10,11", false, "Coming in v0.5"),
         new("hub", "Hub", "Browse and share community themes.",

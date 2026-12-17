@@ -1,0 +1,109 @@
+<UserControl x:Class="Lumen.App.Pages.SpotPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Lumen.Core.Controls;assembly=Lumen.Core">
+    <StackPanel>
+        <Grid>
+            <StackPanel>
+                <TextBlock Text="Spot" Style="{StaticResource Lumen.Text.Subtitle}" FontSize="{DynamicResource Lumen.FontSize.Title}" FontWeight="SemiBold" />
+                <TextBlock Text="A quick search box for apps, files and math. Nothing leaves your PC." Margin="0,2,0,16" Style="{StaticResource Lumen.Text.Caption}" />
+            </StackPanel>
+            <c:GlassButton x:Name="ResetButton" Variant="Ghost" Height="28" Padding="10,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                           Content="Reset to default" Click="Reset_Click" />
+        </Grid>
+
+        <c:GlassCard>
+            <StackPanel>
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="Spot" Style="{StaticResource Lumen.Text.Body}" />
+                        <TextBlock x:Name="KeyHint" Text="Press Alt + Space anywhere to open it." Style="{StaticResource Lumen.Text.Caption}" />
+                    </StackPanel>
+                    <c:LumenToggle x:Name="SpotToggle" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   AutomationProperties.Name="Spot" Checked="SpotToggle_Changed" Unchecked="SpotToggle_Changed" />
+                </Grid>
+                <StackPanel x:Name="TryRow">
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <TextBlock x:Name="KeyStatus" Text="" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" Margin="0,0,120,0" />
+                        <c:GlassButton Variant="Secondary" Height="30" Padding="14,0" HorizontalAlignment="Right" Content="Try it" Click="Try_Click" />
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </c:GlassCard>
+
+        <StackPanel x:Name="Options">
+            <TextBlock Text="Shortcut" Margin="2,18,0,8" Style="{StaticResource Lumen.Text.Body}" FontWeight="Medium" />
+            <c:GlassCard>
+                <Grid>
+                    <TextBlock Text="Open Spot with" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" />
+                    <Border HorizontalAlignment="Right" Style="{StaticResource Lumen.SegmentTrack}">
+                        <c:SegmentPanel>
+                            <RadioButton x:Name="KeyAlt" GroupName="SpotKey" Content="Alt + Space" Tag="AltSpace" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                            <RadioButton x:Name="KeyCtrl" GroupName="SpotKey" Content="Ctrl + Space" Tag="CtrlSpace" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                            <RadioButton x:Name="KeyAltShift" GroupName="SpotKey" Content="Alt + Shift + Space" Tag="AltShiftSpace" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                        </c:SegmentPanel>
+                    </Border>
+                </Grid>
+            </c:GlassCard>
+
+            <TextBlock Text="Search" Margin="2,18,0,8" Style="{StaticResource Lumen.Text.Body}" FontWeight="Medium" />
+            <c:GlassCard>
+                <StackPanel>
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Apps" Style="{StaticResource Lumen.Text.Body}" />
+                            <TextBlock Text="Everything in the Start menu. Apps you open often move to the top." Style="{StaticResource Lumen.Text.Caption}" />
+                        </StackPanel>
+                        <c:LumenToggle x:Name="AppsOn" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Search apps" Checked="Option_Changed" Unchecked="Option_Changed" />
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Files" Style="{StaticResource Lumen.Text.Body}" />
+                            <TextBlock Text="Uses the Windows Search index, so Lumen never scans your disk." Style="{StaticResource Lumen.Text.Caption}" />
+                        </StackPanel>
+                        <c:LumenToggle x:Name="FilesOn" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Search files" Checked="Option_Changed" Unchecked="Option_Changed" />
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Quick math" Style="{StaticResource Lumen.Text.Body}" />
+                            <TextBlock Text="Type 25*4 or 15% of 200. Enter copies the answer." Style="{StaticResource Lumen.Text.Caption}" />
+                        </StackPanel>
+                        <c:LumenToggle x:Name="MathOn" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Quick math" Checked="Option_Changed" Unchecked="Option_Changed" />
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <TextBlock Text="Results to show" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" />
+                        <Border HorizontalAlignment="Right" Style="{StaticResource Lumen.SegmentTrack}">
+                            <c:SegmentPanel>
+                                <RadioButton x:Name="Max5" GroupName="SpotMax" Content="5" Tag="5" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                                <RadioButton x:Name="Max8" GroupName="SpotMax" Content="8" Tag="8" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                                <RadioButton x:Name="Max12" GroupName="SpotMax" Content="12" Tag="12" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                            </c:SegmentPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </c:GlassCard>
+
+            <TextBlock Text="Clipboard" Margin="2,18,0,8" Style="{StaticResource Lumen.Text.Body}" FontWeight="Medium" />
+            <c:GlassCard>
+                <StackPanel>
+                    <Grid>
+                        <StackPanel Margin="0,0,70,0">
+                            <TextBlock Text="Clipboard history" Style="{StaticResource Lumen.Text.Body}" />
+                            <TextBlock Text="Type clip in Spot to see the last 25 texts you copied. Kept in memory only, gone when Lumen closes. Passwords from password managers are skipped." Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <c:LumenToggle x:Name="ClipOn" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Clipboard history" Checked="Option_Changed" Unchecked="Option_Changed" />
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <TextBlock Text="Forget everything copied so far" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" />
+                        <c:GlassButton Variant="Secondary" Height="30" Padding="14,0" HorizontalAlignment="Right" Content="Clear" Click="Clear_Click" />
+                    </Grid>
+                </StackPanel>
+            </c:GlassCard>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

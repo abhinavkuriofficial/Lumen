@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Lumen.Core.Desktop;
 using Lumen.Core.Diagnostics;
 using Lumen.Core.Theming;
 

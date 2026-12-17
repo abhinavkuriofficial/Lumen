@@ -25,6 +25,7 @@
     <ProjectReference Include="..\Lumen.Motion\Lumen.Motion.csproj" />
     <ProjectReference Include="..\Lumen.Widgets\Lumen.Widgets.csproj" />
     <ProjectReference Include="..\Lumen.Pill\Lumen.Pill.csproj" />
+    <ProjectReference Include="..\Lumen.Spot\Lumen.Spot.csproj" />
   </ItemGroup>
 
   <!-- Copy every theme JSON from the repo's Themes folder next to Lumen.exe -->
