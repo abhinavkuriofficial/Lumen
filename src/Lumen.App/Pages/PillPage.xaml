@@ -1,0 +1,152 @@
+<UserControl x:Class="Lumen.App.Pages.PillPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Lumen.Core.Controls;assembly=Lumen.Core">
+    <StackPanel>
+        <Grid>
+            <StackPanel>
+                <TextBlock Text="Pill" Style="{StaticResource Lumen.Text.Subtitle}" FontSize="{DynamicResource Lumen.FontSize.Title}" FontWeight="SemiBold" />
+                <TextBlock Text="One small shape at the top of the screen. It shows up only when something is happening." Margin="0,2,0,16" Style="{StaticResource Lumen.Text.Caption}" />
+            </StackPanel>
+            <c:GlassButton x:Name="ResetButton" Variant="Ghost" Height="28" Padding="10,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                           Content="Reset to default" Click="Reset_Click" />
+        </Grid>
+
+        <c:GlassCard>
+            <StackPanel>
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="Pill" Style="{StaticResource Lumen.Text.Body}" />
+                        <TextBlock Text="Hover it to open music controls. Stays hidden when nothing is going on." Style="{StaticResource Lumen.Text.Caption}" />
+                    </StackPanel>
+                    <c:LumenToggle x:Name="PillToggle" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   AutomationProperties.Name="Pill" Checked="PillToggle_Changed" Unchecked="PillToggle_Changed" />
+                </Grid>
+            </StackPanel>
+        </c:GlassCard>
+
+        <StackPanel x:Name="Options">
+            <TextBlock Text="Focus timer" Margin="2,18,0,8" Style="{StaticResource Lumen.Text.Body}" FontWeight="Medium" />
+            <c:GlassCard>
+                <Grid>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TimerTitle" Text="Start a timer" Style="{StaticResource Lumen.Text.Body}" />
+                        <TextBlock x:Name="TimerHint" Text="It counts down in the Pill and plays a soft sound at the end." Style="{StaticResource Lumen.Text.Caption}" />
+                    </StackPanel>
+                    <StackPanel x:Name="TimerStart" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <c:GlassButton Variant="Secondary" Height="30" Padding="12,0" Margin="0,0,6,0" Content="5 min" Tag="5" Click="Timer_Click" />
+                        <c:GlassButton Variant="Secondary" Height="30" Padding="12,0" Margin="0,0,6,0" Content="15 min" Tag="15" Click="Timer_Click" />
+                        <c:GlassButton Variant="Secondary" Height="30" Padding="12,0" Margin="0,0,6,0" Content="25 min" Tag="25" Click="Timer_Click" />
+                        <c:GlassButton Variant="Secondary" Height="30" Padding="12,0" Content="50 min" Tag="50" Click="Timer_Click" />
+                    </StackPanel>
+                    <StackPanel x:Name="TimerRunning" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed">
+                        <c:GlassButton x:Name="PauseButton" Variant="Secondary" Height="30" Padding="12,0" Margin="0,0,6,0" Content="Pause" Click="Pause_Click" />
+                        <c:GlassButton Variant="Secondary" Height="30" Padding="12,0" Content="Stop" Click="Stop_Click" />
+                    </StackPanel>
+                </Grid>
+            </c:GlassCard>
+
+            <TextBlock Text="Show in the Pill" Margin="2,18,0,8" Style="{StaticResource Lumen.Text.Body}" FontWeight="Medium" />
+            <c:GlassCard>
+                <StackPanel>
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Music" Style="{StaticResource Lumen.Text.Body}" />
+                            <TextBlock Text="Now playing from any media app, with play, pause and skip." Style="{StaticResource Lumen.Text.Caption}" />
+                        </StackPanel>
+                        <c:LumenToggle x:Name="MusicOn" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Music in the Pill" Checked="Option_Changed" Unchecked="Option_Changed" />
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Timer" Style="{StaticResource Lumen.Text.Body}" />
+                            <TextBlock Text="Focus and countdown timers." Style="{StaticResource Lumen.Text.Caption}" />
+                        </StackPanel>
+                        <c:LumenToggle x:Name="TimerOn" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Timer in the Pill" Checked="Option_Changed" Unchecked="Option_Changed" />
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Charging" Style="{StaticResource Lumen.Text.Body}" />
+                            <TextBlock Text="Plug in, see the percentage for a moment. Laptops only." Style="{StaticResource Lumen.Text.Caption}" />
+                        </StackPanel>
+                        <c:LumenToggle x:Name="ChargingOn" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Charging in the Pill" Checked="Option_Changed" Unchecked="Option_Changed" />
+                    </Grid>
+                </StackPanel>
+            </c:GlassCard>
+
+            <TextBlock Text="Look and feel" Margin="2,18,0,8" Style="{StaticResource Lumen.Text.Body}" FontWeight="Medium" />
+            <c:GlassCard>
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="Position" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" />
+                        <Border HorizontalAlignment="Right" Style="{StaticResource Lumen.SegmentTrack}">
+                            <c:SegmentPanel>
+                                <RadioButton x:Name="PosLeft" GroupName="PillPos" Content="Left" Tag="Left" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                                <RadioButton x:Name="PosCenter" GroupName="PillPos" Content="Center" Tag="Center" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                                <RadioButton x:Name="PosRight" GroupName="PillPos" Content="Right" Tag="Right" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                            </c:SegmentPanel>
+                        </Border>
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <TextBlock Text="Size" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" />
+                        <Border HorizontalAlignment="Right" Style="{StaticResource Lumen.SegmentTrack}">
+                            <c:SegmentPanel>
+                                <RadioButton x:Name="SizeCompact" GroupName="PillSize" Content="Compact" Tag="Compact" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                                <RadioButton x:Name="SizeComfortable" GroupName="PillSize" Content="Comfortable" Tag="Comfortable" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                            </c:SegmentPanel>
+                        </Border>
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <TextBlock Text="Expand on" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" />
+                        <Border HorizontalAlignment="Right" Style="{StaticResource Lumen.SegmentTrack}">
+                            <c:SegmentPanel>
+                                <RadioButton x:Name="ExpandHover" GroupName="PillExpand" Content="Hover" Tag="Hover" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                                <RadioButton x:Name="ExpandClick" GroupName="PillExpand" Content="Click" Tag="Click" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                            </c:SegmentPanel>
+                        </Border>
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <TextBlock Text="Style" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" />
+                        <Border HorizontalAlignment="Right" Style="{StaticResource Lumen.SegmentTrack}">
+                            <c:SegmentPanel>
+                                <RadioButton x:Name="StyleSolid" GroupName="PillStyle" Content="Solid" Tag="Solid" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                                <RadioButton x:Name="StyleGlass" GroupName="PillStyle" Content="Glass" Tag="Glass" Style="{StaticResource Lumen.Segment}" Checked="Option_Changed" />
+                            </c:SegmentPanel>
+                        </Border>
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="44" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Auto-hide after" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" />
+                        <Slider x:Name="CollapseSlider" Grid.Column="1" Margin="24,0,12,0" MaxWidth="220" HorizontalAlignment="Right" Width="220"
+                                Minimum="2" Maximum="10" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" TickFrequency="1"
+                                Style="{StaticResource Lumen.Slider}" AutomationProperties.Name="Auto-hide seconds"
+                                ValueChanged="CollapseSlider_ValueChanged" PreviewMouseLeftButtonUp="Slider_Commit" KeyUp="Slider_Commit" />
+                        <TextBlock x:Name="CollapseValue" Grid.Column="2" Text="4 s" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Mono}" />
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <TextBlock Text="Accent" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" />
+                        <StackPanel x:Name="AccentRow" Orientation="Horizontal" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Border Style="{StaticResource Lumen.Divider}" />
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Preview" Style="{StaticResource Lumen.Text.Body}" />
+                            <TextBlock Text="Shows the Pill for a moment with your settings." Style="{StaticResource Lumen.Text.Caption}" />
+                        </StackPanel>
+                        <c:GlassButton Variant="Secondary" Height="30" Padding="14,0" HorizontalAlignment="Right" VerticalAlignment="Center" Content="Show me" Click="Preview_Click" />
+                    </Grid>
+                </StackPanel>
+            </c:GlassCard>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

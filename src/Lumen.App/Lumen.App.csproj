@@ -5,6 +5,9 @@
     <RootNamespace>Lumen.App</RootNamespace>
     <AssemblyName>Lumen</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Windows 10 SDK target so the Pill can read "Now playing". Still runs on Windows 10 1809 and newer. -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
 
     <!-- Low-RAM runtime settings -->
     <!-- Note: InvariantGlobalization is NOT used. WPF's font system needs culture data and crashes without it. -->
@@ -21,6 +24,7 @@
     <ProjectReference Include="..\Lumen.Dock\Lumen.Dock.csproj" />
     <ProjectReference Include="..\Lumen.Motion\Lumen.Motion.csproj" />
     <ProjectReference Include="..\Lumen.Widgets\Lumen.Widgets.csproj" />
+    <ProjectReference Include="..\Lumen.Pill\Lumen.Pill.csproj" />
   </ItemGroup>
 
   <!-- Copy every theme JSON from the repo's Themes folder next to Lumen.exe -->

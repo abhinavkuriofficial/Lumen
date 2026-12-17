@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lumen.Pill: a small shape at the top of the screen for music, timers and charging.
+       It needs the Windows 10 media API (Now Playing), available from Windows 10 1809. -->
+  <PropertyGroup>
+    <RootNamespace>Lumen.Pill</RootNamespace>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lumen.Core\Lumen.Core.csproj" />
+  </ItemGroup>
+</Project>

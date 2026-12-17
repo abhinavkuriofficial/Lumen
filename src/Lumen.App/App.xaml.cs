@@ -17,7 +17,10 @@ namespace Lumen.App;
 public partial class App : Application
 {
     /// <summary>Modules that draw outside Lumen's own window and so need the user's permission.</summary>
-    private static readonly HashSet<string> DesktopModules = new() { "dock", "motion", "widgets" };
+    private static readonly HashSet<string> DesktopModules = new() { "dock", "motion", "widgets", "pill" };
+
+    /// <summary>True when Lumen was opened with Shift held (or --safe): everything stays off.</summary>
+    public static bool SafeMode { get; private set; }
 
     /// <summary>One shared module manager for the whole app.</summary>
     public static ModuleManager Modules { get; } = new();
@@ -117,10 +120,19 @@ public partial class App : Application
             Lumen.Widgets.WidgetsModule.OnError = CrashLog.Write;
             return new Lumen.Widgets.WidgetsModule();
         });
+        Modules.Register("pill", () =>
+        {
+            Lumen.Pill.PillModule.OnError = CrashLog.Write;
+            return new Lumen.Pill.PillModule();
+        });
 
         // Blur only touches Lumen's own windows, so it needs no permission. It goes first
         // because the Dock asks whether it is on.
-        if (Settings.EnabledModules.Contains("blur")) EnableSafely("blur");
+        // Safe Mode: Shift held while Lumen opens (or --safe). Nothing is turned on, so a bad setting
+        // can always be fixed from the settings window. Saved choices are kept for next time.
+        SafeMode = e.Args.Contains("--safe") || System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift);
+
+        if (!SafeMode && Settings.EnabledModules.Contains("blur")) EnableSafely("blur");
 
         // 3. Window (set as MainWindow before any dock window exists, so closing it closes Lumen)
         //    Started by Windows at sign-in (--startup): open quietly, minimized, so only the dock appears.
@@ -128,10 +140,14 @@ public partial class App : Application
         if (e.Args.Contains("--startup")) MainWindow.WindowState = WindowState.Minimized;
         MainWindow.Show();
 
-        // 4 + 5. Once the window is on screen: ask permission if needed, then start the rest.
+        // 4 + 5. Once the window is on screen: first-run setup (it also asks the permission),
+        //        then start the modules that are on.
+        bool quietStart = e.Args.Contains("--startup");
         Dispatcher.BeginInvoke(() =>
         {
-            foreach (var id in Settings.EnabledModules.Where(id => id != "blur").ToList())
+            if (SafeMode) return;
+            if (!quietStart) WelcomeWindow.ShowIfNeeded(MainWindow);
+            foreach (var id in Settings.EnabledModules.Where(id => id != "blur" && !Modules.IsEnabled(id)).ToList())
                 EnableSafely(id);
             if (MainWindow is ThemePreviewWindow settingsWindow)
             {

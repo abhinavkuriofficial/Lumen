@@ -42,6 +42,9 @@ public sealed class AppSettings
     /// </summary>
     public bool DesktopPermissionGiven { get; set; }
 
+    /// <summary>True once the first-run setup (welcome, theme, modules) was finished or skipped.</summary>
+    public bool OnboardingDone { get; set; }
+
     public static AppSettings Load()
     {
         var s = SettingsStore.Load("app", () => new AppSettings());

@@ -30,11 +30,14 @@ src/Lumen.Blur/         Mica / Acrylic backdrops and window corners
 src/Lumen.Dock/         the dock: your apps, real icons, shapes, magnification
 src/Lumen.Motion/       minimize and restore animations (Dock, Swoop, Zoom, Fade, Slide)
 src/Lumen.Widgets/      desktop widgets: clock, calendar, system stats
+src/Lumen.Pill/         the Pill at the top: music, focus timer, charging
 ```
 
 ## Run it
 
-Needs the .NET 8 SDK on Windows 10 or 11.
+Needs the .NET 8 SDK on Windows 10 (1809 or newer) or 11.
+
+Hold Shift while Lumen opens (or run it with `--safe`) to start in Safe Mode: nothing is turned on.
 
 ```
 dotnet run --project src/Lumen.App
