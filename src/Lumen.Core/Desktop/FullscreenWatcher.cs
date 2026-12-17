@@ -50,6 +50,10 @@ public sealed class FullscreenWatcher : IDisposable
         var name = cls.ToString();
         if (name is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return false;
 
+        // A maximized window is not a fullscreen app, even when the taskbar is hidden and it
+        // covers the whole screen (games and videos in fullscreen are never "maximized").
+        if (IsZoomed(hwnd)) return false;
+
         if (!GetWindowRect(hwnd, out var r)) return false;
         var monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
@@ -73,6 +77,9 @@ public sealed class FullscreenWatcher : IDisposable
 
     private const uint MONITOR_DEFAULTTONEAREST = 2;
     private const int MONITORINFOF_PRIMARY = 1;
+
+    [DllImport("user32.dll")]
+    private static extern bool IsZoomed(IntPtr hwnd);
 
     private delegate void WinEventProc(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
 

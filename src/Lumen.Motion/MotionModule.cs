@@ -36,6 +36,7 @@ public sealed class MotionModule : ILumenModule
     {
         if (IsLoaded) return;
         _animator = new ThumbnailAnimator();
+        _animator.WarmUp();
         _callback = OnWinEvent;
         _hook = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND, IntPtr.Zero, _callback, 0, 0,
             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
@@ -118,8 +119,8 @@ public sealed class MotionModule : ILumenModule
 
     private void AnimateMinimize(IntPtr hwnd)
     {
-        var from = NormalRect(hwnd);
-        if (from.IsEmpty || SkipForFullscreen(from)) return;
+        var from = NormalRect(hwnd, out bool maximized);
+        if (from.IsEmpty || (!maximized && SkipForFullscreen(from)) || (maximized && SkipForGame())) return;
         var plan = Plan(hwnd, from, goingAway: true);
         _animator!.Play(hwnd, from, plan.Spot, 1, plan.EndOpacity, plan.DurationMs, plan.Ease, plan.Arc);
     }
@@ -128,15 +129,16 @@ public sealed class MotionModule : ILumenModule
     {
         if (!GetWindowRect(hwnd, out var r)) return;
         var to = new ScreenRect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
-        if (to.IsEmpty || SkipForFullscreen(to)) return;
-        var plan = Plan(hwnd, to, goingAway: false);
+        if (to.IsEmpty || (IsZoomed(hwnd) ? SkipForGame() : SkipForFullscreen(to))) return;
 
-        // Move the real window out of sight while its picture grows back into place,
-        // so the two never show at once. It is put back the moment the animation ends.
+        // First thing: move the real window out of sight while its picture grows back into place,
+        // so it never flashes at full size before the animation. Put back the moment it ends.
         UnparkWindow();
         int hideX = GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN) + 200;
         _parked = (hwnd, r.Left, r.Top);
-        SetWindowPos(hwnd, IntPtr.Zero, hideX, r.Top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        SetWindowPos(hwnd, IntPtr.Zero, hideX, r.Top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOREDRAW);
+
+        var plan = Plan(hwnd, to, goingAway: false);
 
         _animator!.Play(hwnd, plan.Spot, to, plan.EndOpacity, 1, plan.DurationMs, plan.Ease, plan.Arc, done: UnparkWindow);
     }
@@ -175,12 +177,12 @@ public sealed class MotionModule : ILumenModule
         int ms = s.DurationMs;
         double fade = s.FadeWhileMoving ? 0 : 1;
 
-        // Feel: how speed changes. Going away and coming back mirror each other.
+        // Feel: how speed changes. Every feel starts moving on the very first frame (no slow
+        // start, which looked like a delay before the animation) and lands softly.
         Ease ease = s.Feel switch
         {
-            MotionFeel.Bouncy => goingAway ? Ease.BackIn : Ease.BackOut,
-            MotionFeel.Snappy => goingAway ? Ease.In : Ease.Out,
-            _ => goingAway ? Ease.InOut : Ease.Out,
+            MotionFeel.Bouncy => goingAway ? Ease.Out : Ease.BackOut,
+            _ => Ease.Out,
         };
 
         switch (s.Style)
@@ -207,6 +209,9 @@ public sealed class MotionModule : ILumenModule
 
     private bool SkipForFullscreen(ScreenRect r) =>
         Settings.PauseInFullscreen && (Lumen.Core.Desktop.GameMode.IsActive || IsFullscreen(r));
+
+    /// <summary>Maximized windows always animate (they can fill the screen when the taskbar is hidden).</summary>
+    private bool SkipForGame() => Settings.PauseInFullscreen && Lumen.Core.Desktop.GameMode.IsActive;
 
     private static void SetCloak(IntPtr hwnd, bool cloak)
     {
@@ -241,8 +246,9 @@ public sealed class MotionModule : ILumenModule
     }
 
     /// <summary>Where the window was before minimizing (its "restored" or maximized size), in screen pixels.</summary>
-    private static ScreenRect NormalRect(IntPtr hwnd)
+    private static ScreenRect NormalRect(IntPtr hwnd, out bool maximized)
     {
+        maximized = false;
         var wp = new WindowPlacement { Length = Marshal.SizeOf<WindowPlacement>() };
         if (!GetWindowPlacement(hwnd, ref wp)) return default;
         var r = wp.NormalPosition;
@@ -254,6 +260,7 @@ public sealed class MotionModule : ILumenModule
 
         if ((wp.Flags & WPF_RESTORETOMAXIMIZED) != 0)
         {
+            maximized = true;
             var w = info.Work;
             return new ScreenRect(w.Left, w.Top, w.Right - w.Left, w.Bottom - w.Top);
         }
@@ -330,6 +337,7 @@ public sealed class MotionModule : ILumenModule
     private const uint SWP_NOZORDER = 0x0004;
     private const uint SWP_NOACTIVATE = 0x0010;
     private const uint SWP_NOOWNERZORDER = 0x0200;
+    private const uint SWP_NOREDRAW = 0x0008;
 
     private delegate void WinEventProc(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
 
@@ -391,6 +399,9 @@ public sealed class MotionModule : ILumenModule
 
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsZoomed(IntPtr hwnd);
 
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     private const int DWMWA_CLOAK = 13;

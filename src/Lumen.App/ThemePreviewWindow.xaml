@@ -30,13 +30,13 @@
         <!-- Soft color shapes behind the card, so you can see the glass layers.
              Plain gradients: no live blur effect, cheap to draw. -->
         <Canvas Grid.RowSpan="2" IsHitTestVisible="False" ClipToBounds="True">
-            <Ellipse Canvas.Left="-130" Canvas.Top="120" Width="360" Height="360" Opacity="0.75">
+            <Ellipse Canvas.Left="-230" Canvas.Top="330" Width="360" Height="360" Opacity="0.3">
                 <Ellipse.Fill><DynamicResource ResourceKey="Lumen.Brush.Glow.AccentPrimary" /></Ellipse.Fill>
             </Ellipse>
             <Ellipse Canvas.Left="780" Canvas.Top="-120" Width="380" Height="380" Opacity="0.6">
                 <Ellipse.Fill><DynamicResource ResourceKey="Lumen.Brush.Glow.AccentSecondary" /></Ellipse.Fill>
             </Ellipse>
-            <Ellipse Canvas.Left="230" Canvas.Top="330" Width="300" Height="300" Opacity="0.6">
+            <Ellipse Canvas.Left="230" Canvas.Top="330" Width="300" Height="300" Opacity="0.45">
                 <Ellipse.Fill><DynamicResource ResourceKey="Lumen.Brush.Glow.Highlight" /></Ellipse.Fill>
             </Ellipse>
         </Canvas>
@@ -86,8 +86,6 @@
             <c:SegmentPanel x:Name="Nav" Orientation="Vertical" VerticalAlignment="Top">
                 <RadioButton x:Name="NavHome" GroupName="Nav" Content="Home" Style="{StaticResource Lumen.Nav}" Checked="Nav_Checked"
                              Tag="M2,8 L8,2 L14,8 M4,6.5 L4,14 L12,14 L12,6.5" />
-                <RadioButton x:Name="NavModules" GroupName="Nav" Content="Modules" Style="{StaticResource Lumen.Nav}" Checked="Nav_Checked"
-                             Tag="M2,2 L7,2 L7,7 L2,7 Z M9,2 L14,2 L14,7 L9,7 Z M2,9 L7,9 L7,14 L2,14 Z M9,9 L14,9 L14,14 L9,14 Z" />
                 <RadioButton x:Name="NavThemes" GroupName="Nav" Content="Themes" Style="{StaticResource Lumen.Nav}" Checked="Nav_Checked"
                              Tag="M8,1.5 C8,1.5 3,7 3,10 A5,5 0 0 0 13,10 C13,7 8,1.5 8,1.5 Z" />
                 <RadioButton x:Name="NavWidgets" GroupName="Nav" Content="Widgets" Style="{StaticResource Lumen.Nav}" Checked="Nav_Checked"
@@ -113,7 +111,7 @@
             <Grid x:Name="Pages" Margin="0,0,14,0">
                 <Grid.RenderTransform><TranslateTransform x:Name="PageSlide" /></Grid.RenderTransform>
 
-                <!-- Home, Modules, Themes, Widgets, Pill and Spot are built the first time you open them (saves memory) -->
+                <!-- Home, Themes, Widgets, Pill and Spot are built the first time you open them (saves memory) -->
                 <ContentControl x:Name="PageHost" Visibility="Collapsed" Focusable="False" />
 
                 <!-- ===== General ===== -->
@@ -167,6 +165,39 @@
                                     <c:GlassButton x:Name="MeasureButton" Variant="Secondary" Content="Measure" Height="32" Click="Measure_Click" />
                                 </StackPanel>
                             </Grid>
+                        </StackPanel>
+                    </c:GlassCard>
+
+                    <!-- Save every setting in one file, or set Lumen up from one -->
+                    <TextBlock Text="Your setup" Margin="2,20,0,8" Style="{StaticResource Lumen.Text.Body}" FontWeight="Medium" />
+                    <c:GlassCard>
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,220,0">
+                                    <TextBlock Text="Export and import" Style="{StaticResource Lumen.Text.Body}" />
+                                    <TextBlock Text="Save all your Lumen settings in one file. Open it later, or on another PC, to get the same setup in one step."
+                                               Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <c:GlassButton Variant="Secondary" Content="Import" Height="32" Margin="0,0,8,0" Click="ImportSettings_Click"
+                                                   AutomationProperties.Name="Import settings" />
+                                    <c:GlassButton Variant="Primary" Content="Export" Height="32" Click="ExportSettings_Click"
+                                                   AutomationProperties.Name="Export settings" />
+                                </StackPanel>
+                            </Grid>
+                            <!-- Shown after a file is picked: what is in it, and a last check before it is applied -->
+                            <StackPanel x:Name="ImportConfirm" Visibility="Collapsed">
+                                <Border Style="{StaticResource Lumen.Divider}" />
+                                <TextBlock x:Name="ImportSummary" Style="{StaticResource Lumen.Text.Body}" TextWrapping="Wrap" />
+                                <TextBlock Text="Lumen will restart to apply it. Your current setup is saved in Backups first, so you can go back."
+                                           Margin="0,2,0,10" Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal">
+                                    <c:GlassButton Variant="Primary" Content="Apply and restart" Height="32" Margin="0,0,8,0" Click="ImportApply_Click"
+                                                   AutomationProperties.Name="Apply and restart" />
+                                    <c:GlassButton Variant="Ghost" Content="Cancel" Height="32" Click="ImportCancel_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock x:Name="TransferStatus" Visibility="Collapsed" Margin="0,10,0,0" Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" />
                         </StackPanel>
                     </c:GlassCard>
                 </StackPanel>
@@ -302,6 +333,50 @@
                                     <TextBlock Text="Bounce on launch" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" />
                                     <c:LumenToggle x:Name="BounceToggle" HorizontalAlignment="Right" VerticalAlignment="Center"
                                                    AutomationProperties.Name="Bounce on launch"
+                                                   Checked="DockOption_Checked" Unchecked="DockOption_Checked" />
+                                </Grid>
+                                <Border Style="{StaticResource Lumen.Divider}" />
+                                <Grid>
+                                    <StackPanel Margin="0,0,70,0">
+                                        <TextBlock Text="Start button" Style="{StaticResource Lumen.Text.Body}" />
+                                        <TextBlock Text="A button at the left end of the dock that opens the Windows Start menu."
+                                                   Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <c:LumenToggle x:Name="StartToggle" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   AutomationProperties.Name="Start button"
+                                                   Checked="DockOption_Checked" Unchecked="DockOption_Checked" />
+                                </Grid>
+                                <Border Style="{StaticResource Lumen.Divider}" />
+                                <Grid>
+                                    <StackPanel Margin="0,0,70,0">
+                                        <TextBlock Text="Show open apps" Style="{StaticResource Lumen.Text.Body}" />
+                                        <TextBlock Text="Apps you have open show in the dock too, with a dot under them. Click one to bring it to the front, click again to minimize it."
+                                                   Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <c:LumenToggle x:Name="OpenAppsToggle" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   AutomationProperties.Name="Show open apps"
+                                                   Checked="DockOption_Checked" Unchecked="DockOption_Checked" />
+                                </Grid>
+                                <Border Style="{StaticResource Lumen.Divider}" />
+                                <Grid>
+                                    <StackPanel Margin="0,0,70,0">
+                                        <TextBlock Text="Auto-hide dock" Style="{StaticResource Lumen.Text.Body}" />
+                                        <TextBlock Text="The dock slides down when you are not using it. Touch the bottom edge of the screen to bring it back."
+                                                   Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <c:LumenToggle x:Name="AutoHideToggle" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   AutomationProperties.Name="Auto-hide dock"
+                                                   Checked="DockOption_Checked" Unchecked="DockOption_Checked" />
+                                </Grid>
+                                <Border Style="{StaticResource Lumen.Divider}" />
+                                <Grid>
+                                    <StackPanel Margin="0,0,70,0">
+                                        <TextBlock Text="Hide Windows taskbar" Style="{StaticResource Lumen.Text.Body}" />
+                                        <TextBlock Text="Only the dock shows. The taskbar still slides up at the bottom edge, and comes back fully when the dock is off."
+                                                   Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <c:LumenToggle x:Name="TaskbarToggle" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   AutomationProperties.Name="Hide Windows taskbar"
                                                    Checked="DockOption_Checked" Unchecked="DockOption_Checked" />
                                 </Grid>
                             </StackPanel>

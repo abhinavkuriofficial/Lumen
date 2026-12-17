@@ -40,7 +40,7 @@ public partial class HomePage : UserControl
         UpdateGameStatus();
 
         Quick.Children.Clear();
-        foreach (var id in new[] { "dock", "motion", "widgets" })
+        foreach (var id in new[] { "dock", "motion", "widgets", "pill", "spot" })
             Quick.Children.Add(QuickTile(ModuleCatalog.Get(id)));
 
         ShowTheme();
@@ -63,7 +63,38 @@ public partial class HomePage : UserControl
         var toggle = ModuleCatalog.Toggle(m);
         Grid.SetColumn(toggle, 2);
         grid.Children.Add(toggle);
-        return new GlassCard { Content = grid, Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, 10, 10) };
+        var card = new GlassCard
+        {
+            Content = grid,
+            Padding = new Thickness(14, 12, 14, 12),
+            Margin = new Thickness(0, 0, 10, 10),
+            Cursor = System.Windows.Input.Cursors.Hand,
+            ToolTip = $"Open {m.Name} settings",
+        };
+        CursorGlow.SetEnabled(card, true);
+        System.Windows.Automation.AutomationProperties.SetName(card, $"Open {m.Name} settings");
+
+        // A click anywhere on the card (except the switch) opens that feature's page.
+        bool pressed = false;
+        card.PreviewMouseLeftButtonDown += (_, e) => pressed = !IsInside(e.OriginalSource, toggle);
+        card.MouseLeave += (_, _) => pressed = false;
+        card.PreviewMouseLeftButtonUp += (_, e) =>
+        {
+            if (!pressed || IsInside(e.OriginalSource, toggle)) return;
+            pressed = false;
+            e.Handled = true;
+            (Window.GetWindow(this) as ThemePreviewWindow)?.Go(m.Id);
+        };
+        return card;
+    }
+
+    private static bool IsInside(object source, DependencyObject parent)
+    {
+        for (var d = source as DependencyObject; d is not null;
+             d = d is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                 ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            if (d == parent) return true;
+        return false;
     }
 
     private void ShowTheme()

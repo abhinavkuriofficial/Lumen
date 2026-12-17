@@ -27,6 +27,7 @@ public sealed class DockModule : ILumenModule
         if (IsLoaded) return;
         // Lite mode (low-end PCs) or Windows' "Transparency effects" off: no blur window at all.
         _window = new DockWindow(Settings, UseBlur && Lumen.Core.Diagnostics.Effects.BlurOn);
+        ApplyTaskbar();
         _window.ShowDock();
         IsLoaded = true;
     }
@@ -35,6 +36,7 @@ public sealed class DockModule : ILumenModule
     {
         _window?.CloseDock();
         _window = null;
+        Lumen.Core.Desktop.Taskbar.Restore(); // the taskbar comes back exactly as it was
         IsLoaded = false;
     }
 
@@ -42,6 +44,13 @@ public sealed class DockModule : ILumenModule
     public void ApplySettings()
     {
         Settings.Save();
+        ApplyTaskbar();
         _window?.Rebuild();
+    }
+
+    private void ApplyTaskbar()
+    {
+        if (Settings.HideTaskbar) Lumen.Core.Desktop.Taskbar.Hide();
+        else Lumen.Core.Desktop.Taskbar.Restore();
     }
 }

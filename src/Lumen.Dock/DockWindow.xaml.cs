@@ -14,8 +14,8 @@ using Lumen.Core.Theming;
 namespace Lumen.Dock;
 
 /// <summary>
-/// The dock. Sits at the bottom center of the main screen, above the normal
-/// Windows taskbar (which we leave untouched for now).
+/// The dock. Sits at the bottom center of the main screen. The Windows taskbar is put on
+/// auto-hide while the dock is on (option), and the dock itself can slide away (auto-hide).
 ///
 /// Performance notes:
 /// - Nothing runs while the mouse is away: magnification only reacts to mouse events.
@@ -39,6 +39,16 @@ public partial class DockWindow : Window
     private double _lastMouseX = double.NaN;
     private bool _hidden;
 
+    // Auto-hide: the dock slides down out of the way, and a thin invisible strip at the bottom
+    // edge of the screen brings it back when the mouse touches it. No timers while idle.
+    private readonly TranslateTransform _slide = new();
+    private readonly DispatcherTimer _hideDelay = new() { Interval = TimeSpan.FromMilliseconds(700) };
+    private DockEdgeWindow? _edge;
+    private RunningApps? _running;
+    private string _openOnlySignature = "";
+    private bool _slidAway;
+    private bool _syncingBlurEachFrame;
+
     /// <summary>0 = no magnification, 1 = full. Animated when the mouse enters or leaves.</summary>
     public static readonly DependencyProperty HoverAmountProperty = DependencyProperty.Register(
         nameof(HoverAmount), typeof(double), typeof(DockWindow),
@@ -59,8 +69,21 @@ public partial class DockWindow : Window
 
         SourceInitialized += (_, _) => NativeDock.MakeToolWindow(new WindowInteropHelper(this).Handle, clickThrough: false);
 
-        DockArea.MouseEnter += (_, _) => AnimateHover(1.0, "Lumen.Duration.Fast");
-        DockArea.MouseLeave += (_, _) => { AnimateHover(0.0, "Lumen.Duration.Base"); Label.Visibility = Visibility.Collapsed; };
+        DockArea.RenderTransform = _slide;
+        _hideDelay.Tick += (_, _) =>
+        {
+            _hideDelay.Stop();
+            _hideDelay.Interval = TimeSpan.FromMilliseconds(700);
+            if (_settings.AutoHide && !DockArea.IsMouseOver) SlideAway(true);
+        };
+        DockArea.MouseEnter += (_, _) => { _hideDelay.Stop(); AnimateHover(1.0, "Lumen.Duration.Fast"); };
+        DockArea.MouseLeave += (_, _) =>
+        {
+            AnimateHover(0.0, "Lumen.Duration.Base");
+            Label.Visibility = Visibility.Collapsed;
+            if (_settings.AutoHide) _hideDelay.Start();
+        };
+        SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
         DockArea.MouseMove += OnMouseMove;
         Plate.SizeChanged += (_, _) => SyncBlur();
 
@@ -80,6 +103,7 @@ public partial class DockWindow : Window
             Owner = _blur; // owned windows always stay above their owner: icons above the blur
         }
         Show();
+        ApplyRunningWatch();
         Rebuild();
         Lumen.Core.Desktop.MotionTargets.FindDockIcon = FindIconOnScreen;
     }
@@ -90,7 +114,7 @@ public partial class DockWindow : Window
     /// <summary>Where an app's icon sits on screen (physical pixels), for the Motion module.</summary>
     private (int X, int Y, int Width, int Height)? FindIconOnScreen(string exePath)
     {
-        if (!IsVisible) return null;
+        if (!IsVisible || _slidAway) return null; // hidden dock: Motion uses the bottom of the screen
         foreach (var view in _views)
         {
             if (!_targets.TryGetValue(view.AppPath, out var target))
@@ -107,6 +131,13 @@ public partial class DockWindow : Window
     public void CloseDock()
     {
         ThemeEngine.ThemeChanged -= OnThemeChanged;
+        SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+        _hideDelay.Stop();
+        StopBlurFollow();
+        _edge?.Close();
+        _edge = null;
+        _running?.Dispose();
+        _running = null;
         if (Lumen.Core.Desktop.MotionTargets.FindDockIcon == FindIconOnScreen)
             Lumen.Core.Desktop.MotionTargets.FindDockIcon = null;
         Lumen.Core.Desktop.GameMode.Changed -= OnFullscreenChanged;
@@ -120,15 +151,16 @@ public partial class DockWindow : Window
     {
         double size = _settings.IconSize;
         double mag = _settings.Magnification;
-        int n = _settings.PinnedApps.Count;
+        ApplyRunningWatch();
+        var openOnly = OpenOnlyApps();
+        _openOnlySignature = Signature(openOnly);
+        int n = _settings.PinnedApps.Count + openOnly.Count + (_settings.ShowStart ? 1 : 0);
 
         // Window size: base dock + room for magnified icons, label and bounce.
         double baseWidth = BaseWidth(n, size);
         Width = baseWidth + size * (mag - 1) * 3 + size * 3;
         Height = size * mag + Pad + BottomMargin + LabelSpace + size * 0.5;
-        var work = SystemParameters.WorkArea;
-        Left = work.Left + (work.Width - Width) / 2;
-        Top = work.Bottom - Height;
+        PlaceWindow();
 
         // Plate look
         var radius = new CornerRadius(_settings.DockCorners);
@@ -142,19 +174,205 @@ public partial class DockWindow : Window
         _views.Clear();
         int iconPx = (int)Math.Ceiling(size * mag * DpiScale());
 
+        if (_settings.ShowStart)
+            AddView(new DockItemView("lumen:start", "Start") { IsStart = true }, StartIcon(), size);
         foreach (var path in _settings.PinnedApps)
-        {
-            var view = new DockItemView(path) { Margin = new Thickness(Gap / 2, 0, Gap / 2, 0) };
-            view.SetIcon(GetIcon(path, iconPx));
-            view.SetShape(_settings.IconShape);
-            view.ApplySize(size);
-            view.MouseLeftButtonUp += (_, e) => { Launch(view); e.Handled = true; };
-            _views.Add(view);
-            Items.Children.Add(view);
-        }
+            AddView(new DockItemView(path), GetIcon(path, iconPx), size);
+        foreach (var app in openOnly)
+            AddView(new DockItemView(app.Key, app.Name) { IsOpenOnly = true }, GetIcon(app.Key, iconPx), size);
+        MarkRunning();
 
         Dispatcher.BeginInvoke(SyncBlur, DispatcherPriority.Loaded);
+        Dispatcher.BeginInvoke(ApplyAutoHide, DispatcherPriority.Loaded);
     }
+
+    private void AddView(DockItemView view, ImageSource? icon, double size)
+    {
+        view.Margin = new Thickness(Gap / 2, 0, Gap / 2, 0);
+        view.SetIcon(icon);
+        view.SetShape(view.IsStart ? DockIconShape.Original : _settings.IconShape);
+        view.ApplySize(size);
+        view.MouseLeftButtonUp += (_, e) => { OnItemClick(view); e.Handled = true; };
+        _views.Add(view);
+        Items.Children.Add(view);
+    }
+
+    // ================= open apps =================
+
+    private void ApplyRunningWatch()
+    {
+        if (_settings.ShowOpenApps && _running is null)
+        {
+            _running = new RunningApps();
+            _running.Changed += OnRunningChanged;
+        }
+        else if (!_settings.ShowOpenApps && _running is not null)
+        {
+            _running.Dispose();
+            _running = null;
+        }
+    }
+
+    private void OnRunningChanged()
+    {
+        // A new app opened or one closed: rebuild the row. Otherwise only the dots change.
+        if (Signature(OpenOnlyApps()) != _openOnlySignature) Rebuild();
+        else MarkRunning();
+    }
+
+    /// <summary>Open apps that have no pinned icon.</summary>
+    private List<RunningApp> OpenOnlyApps()
+    {
+        if (_running is null) return new();
+        var pinnedKeys = _settings.PinnedApps.Select(KeyFor).Where(k => k is not null).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return _running.Apps.Where(a => !pinnedKeys.Contains(a.Key)).Take(12).ToList();
+    }
+
+    private static string Signature(List<RunningApp> apps) => string.Join("|", apps.Select(a => a.Key));
+
+    /// <summary>What open app a pinned item stands for: its .exe, or a Store app id.</summary>
+    private string? KeyFor(string path)
+    {
+        if (path.StartsWith(RunningApps.AppsFolderPrefix, StringComparison.OrdinalIgnoreCase)) return path;
+        if (!_targets.TryGetValue(path, out var target))
+            _targets[path] = target = ShortcutTarget.Resolve(path);
+        return target;
+    }
+
+    private void MarkRunning()
+    {
+        foreach (var view in _views)
+        {
+            if (view.IsStart) continue;
+            var key = view.IsOpenOnly ? view.AppPath : KeyFor(view.AppPath);
+            view.SetRunning(key is null || _running is null ? null
+                : _running.Apps.FirstOrDefault(a => string.Equals(a.Key, key, StringComparison.OrdinalIgnoreCase)));
+        }
+    }
+
+    private void OnItemClick(DockItemView view)
+    {
+        if (view.IsStart) { OpenStart(); return; }
+        if (view.Running is { } app && _running is not null) { _running.Activate(app); return; }
+        Launch(view);
+    }
+
+    /// <summary>Open the Windows Start menu (the same as pressing the Windows key).</summary>
+    private static void OpenStart()
+    {
+        keybd_event(VK_LWIN, 0, 0, UIntPtr.Zero);
+        keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+    }
+
+    private const byte VK_LWIN = 0x5B;
+    private const uint KEYEVENTF_KEYUP = 0x2;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+
+    /// <summary>The Start button's own icon: four soft tiles in the theme's accent colors (drawn, no image file).</summary>
+    private ImageSource StartIcon()
+    {
+        var brush = TryFindResource("Lumen.Brush.AccentGradient") as Brush ?? Brushes.DeepSkyBlue;
+        var group = new GeometryGroup();
+        foreach (var (x, y) in new[] { (8.0, 8.0), (25.0, 8.0), (8.0, 25.0), (25.0, 25.0) })
+            group.Children.Add(new RectangleGeometry(new Rect(x, y, 15, 15), 3.5, 3.5));
+        var drawing = new DrawingGroup();
+        drawing.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 48, 48))));
+        drawing.Children.Add(new GeometryDrawing(brush, null, group));
+        var image = new DrawingImage(drawing);
+        image.Freeze();
+        return image;
+    }
+
+    /// <summary>Bottom center of the screen's free area (it grows when the taskbar hides).</summary>
+    private void PlaceWindow()
+    {
+        var work = SystemParameters.WorkArea;
+        Left = work.Left + (work.Width - Width) / 2;
+        Top = work.Bottom - Height;
+        if (IsVisible) Dispatcher.BeginInvoke(SyncBlur, DispatcherPriority.Loaded);
+        _edge?.Place(BaseWidth(_settings.PinnedApps.Count, _settings.IconSize));
+    }
+
+    private void OnSystemParameterChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.WorkArea)) Dispatcher.BeginInvoke(PlaceWindow);
+    }
+
+    // ================= auto-hide =================
+
+    private void ApplyAutoHide()
+    {
+        if (_settings.AutoHide)
+        {
+            if (_edge is null)
+            {
+                _edge = new DockEdgeWindow();
+                _edge.Touched += () =>
+                {
+                    if (_hidden) return;
+                    SlideAway(false);
+                    // Came up but the mouse never goes onto it: slide away again.
+                    _hideDelay.Stop();
+                    _hideDelay.Interval = TimeSpan.FromMilliseconds(1400);
+                    _hideDelay.Start();
+                };
+                if (!_hidden) _edge.Show();
+            }
+            _edge.Place(BaseWidth(_settings.PinnedApps.Count, _settings.IconSize));
+            if (!DockArea.IsMouseOver) _hideDelay.Start();
+        }
+        else
+        {
+            _hideDelay.Stop();
+            _edge?.Close();
+            _edge = null;
+            if (_slidAway) SlideAway(false);
+        }
+    }
+
+    /// <summary>Slide the dock down off the screen (true) or back up (false).</summary>
+    private void SlideAway(bool away)
+    {
+        if (away == _slidAway) return;
+        _slidAway = away;
+        double to = away ? DockArea.ActualHeight + BottomMargin + 6 : 0;
+
+        if (!away) _blur?.Show();
+        var duration = TryFindResource("Lumen.Duration.Base") is Duration d ? d : new Duration(TimeSpan.FromMilliseconds(220));
+        if (!Effects.AnimationsOn) duration = new Duration(TimeSpan.Zero);
+
+        var anim = new DoubleAnimation(to, duration)
+        {
+            EasingFunction = new CubicEase { EasingMode = away ? EasingMode.EaseIn : EasingMode.EaseOut },
+        };
+        anim.Completed += (_, _) =>
+        {
+            StopBlurFollow();
+            if (_slidAway) _blur?.Hide();
+            else SyncBlur();
+        };
+        StartBlurFollow();
+        _slide.BeginAnimation(TranslateTransform.YProperty, anim);
+    }
+
+    // The blur is its own window, so it follows the plate frame by frame, only while sliding.
+    private void StartBlurFollow()
+    {
+        if (_blur is null || _syncingBlurEachFrame) return;
+        _syncingBlurEachFrame = true;
+        CompositionTarget.Rendering += FollowFrame;
+    }
+
+    private void StopBlurFollow()
+    {
+        if (!_syncingBlurEachFrame) return;
+        _syncingBlurEachFrame = false;
+        CompositionTarget.Rendering -= FollowFrame;
+    }
+
+    private void FollowFrame(object? sender, EventArgs e) => SyncBlur();
 
     // ================= magnification =================
 
@@ -246,7 +464,8 @@ public partial class DockWindow : Window
         px = Math.Clamp(px, 16, 256);
         if (_iconCache.TryGetValue(path, out var cached) && cached.Px >= px) return cached.Icon;
 
-        var icon = File.Exists(path) || Directory.Exists(path) ? AppIcons.Load(path, px) : null;
+        bool storeApp = path.StartsWith(RunningApps.AppsFolderPrefix, StringComparison.OrdinalIgnoreCase);
+        var icon = storeApp || File.Exists(path) || Directory.Exists(path) ? AppIcons.Load(path, px) : null;
         _iconCache[path] = (px, icon);
         return icon;
     }
@@ -275,6 +494,7 @@ public partial class DockWindow : Window
 
     private void OnThemeChanged(ThemeDefinition theme)
     {
+        if (_settings.ShowStart) Dispatcher.BeginInvoke(Rebuild); // the Start icon uses the accent colors
         ApplyTint();
         _blur?.SetTint(light: theme.Mode == "light");
     }
@@ -287,11 +507,13 @@ public partial class DockWindow : Window
             _hidden = true;
             Hide();
             _blur?.Hide();
+            _edge?.Hide();
         }
         else if (!fullscreen && _hidden)
         {
             _hidden = false;
-            _blur?.Show();
+            if (!_slidAway) _blur?.Show();
+            _edge?.Show();
             Show();
             Dispatcher.BeginInvoke(SyncBlur, DispatcherPriority.Loaded);
         }

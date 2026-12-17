@@ -26,7 +26,24 @@ public partial class App : Application
     public static ModuleManager Modules { get; } = new();
 
     /// <summary>Which modules are on, theme, effects and permission, remembered between runs.</summary>
-    public static AppSettings Settings { get; } = AppSettings.Load();
+    /// <summary>Read the first time it is used, so an import can be written before that.</summary>
+    public static AppSettings Settings => _settings ??= AppSettings.Load();
+    private static AppSettings? _settings;
+
+    /// <summary>
+    /// After a settings file was checked and parked: start a new Lumen that writes it, and close
+    /// this one. The new one waits until this one is fully gone, so nothing overwrites the import.
+    /// </summary>
+    public static void RestartToApplyImport()
+    {
+        var exe = Environment.ProcessPath;
+        if (exe is null) return;
+        var start = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false };
+        start.ArgumentList.Add("--apply-import");
+        start.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        System.Diagnostics.Process.Start(start);
+        Current?.Shutdown();
+    }
 
     /// <summary>
     /// Turn a module on. If it fails, log it and keep going without it:
@@ -103,6 +120,29 @@ public partial class App : Application
             try { Modules.DisableAll(); } catch { }
         };
 
+        // 0b. Opened by "Import settings": wait for the old Lumen to close, then write the
+        //     imported settings before anything reads them. Any other start drops a stale import.
+        int flag = Array.IndexOf(e.Args, "--apply-import");
+        if (flag >= 0)
+        {
+            if (flag + 1 < e.Args.Length && int.TryParse(e.Args[flag + 1], out var oldPid) && oldPid != Environment.ProcessId)
+            {
+                try
+                {
+                    using var old = System.Diagnostics.Process.GetProcessById(oldPid);
+                    if (string.Equals(old.ProcessName, System.Diagnostics.Process.GetCurrentProcess().ProcessName, StringComparison.OrdinalIgnoreCase))
+                        old.WaitForExit(10_000);
+                }
+                catch (ArgumentException) { } // already gone
+            }
+            try { SettingsTransfer.ApplyPending(); }
+            catch (Exception ex) { CrashLog.Write(ex); }
+        }
+        else
+        {
+            SettingsTransfer.DiscardPending();
+        }
+
         // 1. Effects level and theme. A broken theme file never stops Lumen (built-in fallback).
         Effects.Mode = Settings.Effects;
         ThemeManager.OnError = CrashLog.Write;
@@ -139,6 +179,10 @@ public partial class App : Application
 
         if (!SafeMode && Settings.EnabledModules.Contains("blur")) EnableSafely("blur");
 
+        // The taskbar was hidden for the dock and Lumen did not get to put it back (closed by force):
+        // put it back now, unless the dock is about to start again (it hides it once more).
+        if (SafeMode || !Settings.EnabledModules.Contains("dock")) Lumen.Core.Desktop.Taskbar.Restore();
+
         // 3. Window (set as MainWindow before any dock window exists, so closing it closes Lumen)
         //    Started by Windows at sign-in (--startup): open quietly, minimized, so only the dock appears.
         MainWindow = new ThemePreviewWindow();
@@ -160,6 +204,7 @@ public partial class App : Application
                 settingsWindow.SyncMotionUi();
                 settingsWindow.RefreshLook();
             }
+            ModulesChanged?.Invoke(); // pages opened before the modules started (Home) show them as on
 
             // 6. When the app has nothing left to do, give unused startup memory back to Windows.
             Dispatcher.BeginInvoke(MemoryMeter.TrimWorkingSet, DispatcherPriority.ApplicationIdle);

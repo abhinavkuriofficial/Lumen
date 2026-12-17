@@ -35,8 +35,9 @@ internal enum Ease
 /// draw the app's thumbnail in it, and move/scale that thumbnail for a few hundred ms.
 /// No screenshots are taken and the other app is never touched.
 ///
-/// Cost: the per-frame work only runs while an animation plays. When idle the overlay
-/// is hidden and nothing runs.
+/// Timing: frames are driven by DwmFlush on a small background thread, so each frame lands exactly
+/// on the screen's refresh (60, 120 or 144 Hz) and the first frame shows at once, with no wait for
+/// WPF's render loop to wake up. Cost: that thread only exists while an animation plays.
 /// </summary>
 internal sealed class ThumbnailAnimator : IDisposable
 {
@@ -51,8 +52,14 @@ internal sealed class ThumbnailAnimator : IDisposable
     private int _durationMs;
     private Action? _done;
     private bool _running;
+    private int _generation;            // bumps on every Play/Finish, so an old frame thread stops
+    private readonly object _gate = new();
+    private System.Windows.Threading.Dispatcher? _ui;
 
     public bool IsRunning => _running;
+
+    /// <summary>Make the overlay window ahead of time, so the first animation starts instantly.</summary>
+    public void WarmUp() => EnsureHost();
 
     /// <summary>
     /// Animate a picture of <paramref name="source"/> from one rectangle to another.
@@ -89,20 +96,42 @@ internal sealed class ThumbnailAnimator : IDisposable
             return;
         }
 
+        Draw(0);
         SetWindowPos(host.Handle, HWND_TOPMOST, (int)_bounds.X, (int)_bounds.Y, (int)_bounds.Width, (int)_bounds.Height,
             SWP_NOACTIVATE | SWP_SHOWWINDOW);
-        Draw(0);
 
-        _startTicks = Environment.TickCount64;
+        _ui = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+        _startTicks = System.Diagnostics.Stopwatch.GetTimestamp();
         _running = true;
-        CompositionTarget.Rendering += OnFrame;
+        int generation = ++_generation;
+        var thread = new Thread(() => FrameLoop(generation)) { IsBackground = true, Name = "Lumen Motion frames", Priority = ThreadPriority.AboveNormal };
+        thread.Start();
     }
 
-    private void OnFrame(object? sender, EventArgs e)
+    /// <summary>One frame per screen refresh until the animation ends, then hand back to the UI thread.</summary>
+    private void FrameLoop(int generation)
     {
-        double t = Math.Clamp((Environment.TickCount64 - _startTicks) / (double)_durationMs, 0, 1);
-        Draw(t);
-        if (t >= 1) Finish();
+        try
+        {
+            while (true)
+            {
+                double t;
+                lock (_gate)
+                {
+                    if (generation != _generation || !_running) return;
+                    double elapsedMs = (System.Diagnostics.Stopwatch.GetTimestamp() - _startTicks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    t = Math.Clamp(elapsedMs / _durationMs, 0, 1);
+                    Draw(t);
+                }
+                if (t >= 1) break;
+                if (DwmFlush() != 0) Thread.Sleep(8); // composition off: fall back to a short sleep
+            }
+        }
+        catch
+        {
+            // fall through and finish on the UI thread
+        }
+        _ui?.BeginInvoke(() => { if (generation == _generation) Finish(); });
     }
 
     /// <summary>Draw the thumbnail at progress t (0 to 1).</summary>
@@ -148,7 +177,7 @@ internal sealed class ThumbnailAnimator : IDisposable
         const double c1 = 1.70158, c3 = c1 + 1;
         return ease switch
         {
-            Ease.Out => 1 - Math.Pow(1 - t, 3),
+            Ease.Out => 1 - Math.Pow(1 - t, 4),
             Ease.In => t * t * t,
             Ease.BackIn => c3 * t * t * t - c1 * t * t,
             Ease.BackOut => 1 + c3 * Math.Pow(t - 1, 3) + c1 * Math.Pow(t - 1, 2),
@@ -159,21 +188,32 @@ internal sealed class ThumbnailAnimator : IDisposable
     /// <summary>End the current animation now (if any) and hide the overlay.</summary>
     public void Finish()
     {
-        if (_running)
+        Action? done;
+        lock (_gate)
         {
-            CompositionTarget.Rendering -= OnFrame;
+            _generation++;
             _running = false;
+            done = _done;
+            _done = null;
         }
-        if (_thumb != IntPtr.Zero)
+
+        // Put the real window back first (restore), let the screen show it, then remove the picture.
+        // Doing it in this order leaves no empty frame between the two.
+        if (done is not null)
         {
-            DwmUnregisterThumbnail(_thumb);
-            _thumb = IntPtr.Zero;
+            done();
+            DwmFlush();
+        }
+
+        lock (_gate)
+        {
+            if (_thumb != IntPtr.Zero)
+            {
+                DwmUnregisterThumbnail(_thumb);
+                _thumb = IntPtr.Zero;
+            }
         }
         if (_host is not null) ShowWindow(_host.Handle, SW_HIDE);
-
-        var done = _done;
-        _done = null;
-        done?.Invoke();
     }
 
     /// <summary>The see-through overlay window, made once and reused.</summary>
@@ -246,4 +286,7 @@ internal sealed class ThumbnailAnimator : IDisposable
 
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hwnd, int cmd);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmFlush();
 }

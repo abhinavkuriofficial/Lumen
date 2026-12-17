@@ -56,9 +56,9 @@ public sealed class MotionSettings
         {
             int ms = Speed switch
             {
-                MotionSpeed.Fast => 200,
-                MotionSpeed.Slow => 480,
-                _ => 320,
+                MotionSpeed.Fast => 180,
+                MotionSpeed.Slow => 400,
+                _ => 260,
             };
             return Feel == MotionFeel.Snappy ? (int)(ms * 0.75) : Feel == MotionFeel.Bouncy ? (int)(ms * 1.15) : ms;
         }

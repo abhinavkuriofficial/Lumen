@@ -41,7 +41,7 @@ public partial class ThemePreviewWindow : Window
         ReadGlassIntoUi();
         NavHome.IsChecked = true;
 
-        // A module switched on or off anywhere (Home, Modules, permission screen): show it everywhere.
+        // A module switched on or off anywhere (Home, a module page, permission screen): show it everywhere.
         App.ModulesChanged += OnModulesChanged;
         Closed += (_, _) => App.ModulesChanged -= OnModulesChanged;
 
@@ -230,7 +230,6 @@ public partial class ThemePreviewWindow : Window
     {
         (page switch
         {
-            "modules" => NavModules,
             "themes" => NavThemes,
             "widgets" => NavWidgets,
             "pill" => NavPill,
@@ -245,11 +244,10 @@ public partial class ThemePreviewWindow : Window
 
     private FrameworkElement? LazyPage(RadioButton nav)
     {
-        if (nav != NavHome && nav != NavModules && nav != NavThemes && nav != NavWidgets && nav != NavPill && nav != NavSpot) return null;
+        if (nav != NavHome && nav != NavThemes && nav != NavWidgets && nav != NavPill && nav != NavSpot) return null;
         if (!_lazyPages.TryGetValue(nav, out var page))
         {
             page = nav == NavHome ? new global::Lumen.App.Pages.HomePage()
-                : nav == NavModules ? new global::Lumen.App.Pages.ModulesPage()
                 : nav == NavThemes ? new global::Lumen.App.Pages.ThemesPage()
                 : nav == NavPill ? new global::Lumen.App.Pages.PillPage()
                 : nav == NavSpot ? new global::Lumen.App.Pages.SpotPage()
@@ -283,6 +281,86 @@ public partial class ThemePreviewWindow : Window
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         PageSlide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, duration) { EasingFunction = ease });
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+    }
+
+    // ---------- export and import ----------
+
+    private Lumen.Core.Settings.SettingsTransfer.Bundle? _pendingImport;
+
+    private void ExportSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Export Lumen settings",
+            FileName = $"Lumen settings {DateTime.Now:yyyy-MM-dd}",
+            DefaultExt = Lumen.Core.Settings.SettingsTransfer.Extension,
+            Filter = "Lumen settings (*.lumen)|*.lumen",
+            AddExtension = true,
+            OverwritePrompt = true,
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            // Save anything still open on screen first, so the file has the latest values.
+            App.Settings.Save();
+            int parts = Lumen.Core.Settings.SettingsTransfer.Export(dialog.FileName);
+            ShowTransferStatus($"Saved {parts} parts of your setup to {System.IO.Path.GetFileName(dialog.FileName)}.");
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            ShowTransferStatus("Could not save there. Try another folder.");
+        }
+    }
+
+    private void ImportSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Import Lumen settings",
+            Filter = "Lumen settings (*.lumen)|*.lumen",
+            CheckFileExists = true,
+            Multiselect = false,
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        _pendingImport = Lumen.Core.Settings.SettingsTransfer.Read(dialog.FileName, out var error);
+        if (_pendingImport is null)
+        {
+            ImportConfirm.Visibility = Visibility.Collapsed;
+            ShowTransferStatus(error);
+            return;
+        }
+        var when = _pendingImport.Exported is { } d ? $" (saved {d:d MMM yyyy})" : "";
+        ImportSummary.Text = $"{System.IO.Path.GetFileName(dialog.FileName)}{when} has: {string.Join(", ", _pendingImport.Labels)}.";
+        TransferStatus.Visibility = Visibility.Collapsed;
+        ImportConfirm.Visibility = Visibility.Visible;
+    }
+
+    private void ImportApply_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingImport is null) return;
+        try
+        {
+            Lumen.Core.Settings.SettingsTransfer.Stage(_pendingImport);
+            App.RestartToApplyImport();
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            Lumen.Core.Settings.SettingsTransfer.DiscardPending();
+            ShowTransferStatus("Could not apply the file. Nothing was changed.");
+        }
+    }
+
+    private void ImportCancel_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingImport = null;
+        ImportConfirm.Visibility = Visibility.Collapsed;
+    }
+
+    private void ShowTransferStatus(string text)
+    {
+        TransferStatus.Text = text;
+        TransferStatus.Visibility = Visibility.Visible;
     }
 
     // ---------- RAM (only when the user clicks) ----------
@@ -334,6 +412,10 @@ public partial class ThemePreviewWindow : Window
         (s.IconSize <= 44 ? Size40 : s.IconSize >= 56 ? Size60 : Size48).IsChecked = true;
         (s.Magnification <= 1.05 ? Mag10 : s.Magnification < 1.6 ? Mag14 : Mag18).IsChecked = true;
         BounceToggle.IsChecked = s.BounceOnLaunch;
+        AutoHideToggle.IsChecked = s.AutoHide;
+        StartToggle.IsChecked = s.ShowStart;
+        OpenAppsToggle.IsChecked = s.ShowOpenApps;
+        TaskbarToggle.IsChecked = s.HideTaskbar;
         DockGlassSlider.Value = Math.Clamp(s.BackgroundOpacity, DockGlassSlider.Minimum, DockGlassSlider.Maximum);
     }
 
@@ -376,6 +458,22 @@ public partial class ThemePreviewWindow : Window
         if (sender == BounceToggle)
         {
             s.BounceOnLaunch = BounceToggle.IsChecked == true;
+        }
+        else if (sender == StartToggle)
+        {
+            s.ShowStart = StartToggle.IsChecked == true;
+        }
+        else if (sender == OpenAppsToggle)
+        {
+            s.ShowOpenApps = OpenAppsToggle.IsChecked == true;
+        }
+        else if (sender == AutoHideToggle)
+        {
+            s.AutoHide = AutoHideToggle.IsChecked == true;
+        }
+        else if (sender == TaskbarToggle)
+        {
+            s.HideTaskbar = TaskbarToggle.IsChecked == true;
         }
         else if (sender is RadioButton { Tag: string tag } radio)
         {

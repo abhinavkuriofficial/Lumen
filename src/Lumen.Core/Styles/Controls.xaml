@@ -47,6 +47,9 @@
                         <!-- 3 soft inner glow, drawn once -->
                         <Border Margin="1" CornerRadius="{DynamicResource Lumen.Radius.Large}"
                                 Background="{DynamicResource Lumen.Brush.GlassGlow}" />
+                        <!-- 4 light under the mouse (only when CursorGlow.Enabled is set) -->
+                        <Border x:Name="PART_Glow" Margin="1" Opacity="0" IsHitTestVisible="False"
+                                CornerRadius="{DynamicResource Lumen.Radius.Large}" />
                         <ContentPresenter Margin="{TemplateBinding Padding}" />
                     </Grid>
                 </ControlTemplate>
@@ -67,6 +70,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Lumen.Brush.GlassEdge}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource Lumen.Brush.TextPrimary}" />
+        <Setter Property="c:CursorGlow.Enabled" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="c:GlassButton">
@@ -85,6 +89,9 @@
                         <!-- hover brighten layer -->
                         <Border x:Name="HoverLayer" CornerRadius="{DynamicResource Lumen.Radius.Small}"
                                 Background="{DynamicResource Lumen.Brush.TextPrimary}" Opacity="0" />
+                        <!-- light that follows the mouse -->
+                        <Border x:Name="PART_Glow" CornerRadius="{DynamicResource Lumen.Radius.Small}"
+                                Opacity="0" IsHitTestVisible="False" />
                         <ContentPresenter Margin="{TemplateBinding Padding}"
                                           HorizontalAlignment="Center" VerticalAlignment="Center"
                                           TextElement.Foreground="{TemplateBinding Foreground}" />
@@ -118,6 +125,7 @@
             <Trigger Property="Variant" Value="Primary">
                 <Setter Property="Background" Value="{DynamicResource Lumen.Brush.AccentGradient}" />
                 <Setter Property="Foreground" Value="{DynamicResource Lumen.Brush.TextOnAccent}" />
+                <Setter Property="c:CursorGlow.Color" Value="White" />
                 <Setter Property="BorderThickness" Value="0" />
             </Trigger>
             <Trigger Property="Variant" Value="Ghost">
@@ -227,18 +235,23 @@
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Height" Value="40" />
         <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="c:CursorGlow.Enabled" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Row" Background="Transparent" BorderThickness="1" BorderBrush="Transparent"
-                            CornerRadius="{DynamicResource Lumen.Radius.Small}" Padding="12,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            CornerRadius="{DynamicResource Lumen.Radius.Small}">
+                        <Grid>
+                        <Border x:Name="PART_Glow" CornerRadius="{DynamicResource Lumen.Radius.Small}"
+                                Opacity="0" IsHitTestVisible="False" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0">
                             <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                                   Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.5"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                   Stroke="{TemplateBinding Foreground}" VerticalAlignment="Center" />
                             <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">

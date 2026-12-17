@@ -42,6 +42,40 @@ public static class AppIcons
         }
     }
 
+    /// <summary>The name Windows shows for an item, e.g. "Microsoft Store" for shell:AppsFolder\...</summary>
+    public static string? DisplayName(string path)
+    {
+        object? item = null;
+        try
+        {
+            var iid = new Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"); // IShellItem
+            SHCreateItemFromParsingNameObj(path, IntPtr.Zero, ref iid, out item);
+            if (item is not IShellItemName named || named.GetDisplayName(0 /* SIGDN_NORMALDISPLAY */, out var p) != 0) return null;
+            try { return Marshal.PtrToStringUni(p); }
+            finally { Marshal.FreeCoTaskMem(p); }
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+        finally
+        {
+            if (item is not null) Marshal.ReleaseComObject(item);
+        }
+    }
+
+    [ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellItemName
+    {
+        void BindToHandler(IntPtr bc, ref Guid bhid, ref Guid riid, out IntPtr ppv);
+        void GetParent(out IntPtr parent);
+        [PreserveSig] int GetDisplayName(int sigdn, out IntPtr name);
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false, EntryPoint = "SHCreateItemFromParsingName")]
+    private static extern void SHCreateItemFromParsingNameObj(string path, IntPtr bindCtx, ref Guid riid,
+        [MarshalAs(UnmanagedType.IUnknown)] out object item);
+
     /// <summary>
     /// Copies the pixels out of a Windows bitmap. (WPF's built-in converter
     /// drops transparency, which would give icons black corners.)

@@ -34,10 +34,36 @@ public sealed class DockSettings
 
     public bool BounceOnLaunch { get; set; } = true;
 
+    /// <summary>Put the Windows taskbar on auto-hide while the dock is on (put back when it is off).</summary>
+    public bool HideTaskbar { get; set; } = true;
+
+    /// <summary>The dock slides down out of the way and comes back when the mouse touches the bottom edge.</summary>
+    public bool AutoHide { get; set; }
+
+    /// <summary>A Start button at the left end of the dock (opens the Windows Start menu).</summary>
+    public bool ShowStart { get; set; } = true;
+
+    /// <summary>Apps that are open but not pinned also show in the dock, like on the taskbar.</summary>
+    public bool ShowOpenApps { get; set; } = true;
+
+    /// <summary>Set once Microsoft Store has been added to the pins (so removing it later sticks).</summary>
+    public bool StoreAdded { get; set; }
+
+    public const string StorePin = @"shell:AppsFolder\Microsoft.WindowsStore_8wekyb3d8bbwe!App";
+
     public static DockSettings Load()
     {
         var settings = SettingsStore.Load("dock", CreateDefaults);
         settings.Clamp();
+        if (!settings.StoreAdded)
+        {
+            // One time: Microsoft Store joins the dock (if this PC has it).
+            settings.StoreAdded = true;
+            if (!settings.PinnedApps.Contains(StorePin, StringComparer.OrdinalIgnoreCase)
+                && Lumen.Core.Desktop.AppIcons.DisplayName(StorePin) is not null)
+                settings.PinnedApps.Add(StorePin);
+            settings.Save();
+        }
         return settings;
     }
 
