@@ -1,0 +1,50 @@
+{
+  "name": "Aurora",
+  "author": "Lumen",
+  "version": "1.0.0",
+  "mode": "dark",
+
+  "colors": {
+    "background": "#071615",
+    "windowTint": "#99071615",
+    "surfaceGlass": "#17FFFFFF",
+    "surfaceRaised": "#24FFFFFF",
+    "border": "#1FFFFFFF",
+    "textPrimary": "#E8ECF5",
+    "textSecondary": "#93B3AE",
+    "textDisabled": "#557570",
+    "textOnAccent": "#071615",
+    "accentPrimary": "#3FE0C5",
+    "accentSecondary": "#8BE36B",
+    "highlight": "#5EC8FF",
+    "success": "#5CF2B0",
+    "warning": "#FFC857",
+    "danger": "#FF6B7A",
+    "tile": "#EEF1F7"
+  },
+
+  "gradient": { "from": "#3FE0C5", "to": "#8BE36B", "angle": 135 },
+
+  "glass": {
+    "sheenTop": "#24FFFFFF",
+    "sheenBottom": "#0AFFFFFF",
+    "edgeLight": "#59FFFFFF",
+    "edgeShadow": "#0FFFFFFF",
+    "innerGlow": "#1AFFFFFF"
+  },
+
+  "radius": { "small": 8, "medium": 12, "large": 20, "pill": 999 },
+
+  "spacing": { "xs": 4, "s": 8, "m": 12, "l": 16, "xl": 24, "xxl": 32 },
+
+  "fonts": {
+    "ui": "Inter, Segoe UI Variable Text, Segoe UI",
+    "mono": "JetBrains Mono, Cascadia Mono, Consolas"
+  },
+
+  "fontSizes": { "caption": 12, "body": 14, "subtitle": 16, "title": 20, "display": 28 },
+
+  "motion": { "fast": 120, "base": 220, "slow": 380 },
+
+  "blur": { "backdrop": "acrylic" }
+}

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lumen.Motion: Lumen's own minimize and restore animations for every app window. -->
+  <PropertyGroup>
+    <RootNamespace>Lumen.Motion</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lumen.Core\Lumen.Core.csproj" />
+  </ItemGroup>
+</Project>

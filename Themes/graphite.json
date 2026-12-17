@@ -1,0 +1,50 @@
+{
+  "name": "Graphite",
+  "author": "Lumen",
+  "version": "1.0.0",
+  "mode": "dark",
+
+  "colors": {
+    "background": "#141518",
+    "windowTint": "#A0141518",
+    "surfaceGlass": "#17FFFFFF",
+    "surfaceRaised": "#24FFFFFF",
+    "border": "#1FFFFFFF",
+    "textPrimary": "#ECECEE",
+    "textSecondary": "#A1A1A8",
+    "textDisabled": "#5E5E66",
+    "textOnAccent": "#141518",
+    "accentPrimary": "#D7D9DE",
+    "accentSecondary": "#8E9199",
+    "highlight": "#C9CBD1",
+    "success": "#5CF2B0",
+    "warning": "#FFC857",
+    "danger": "#FF6B7A",
+    "tile": "#EEF1F7"
+  },
+
+  "gradient": { "from": "#E4E6EA", "to": "#8E9199", "angle": 135 },
+
+  "glass": {
+    "sheenTop": "#24FFFFFF",
+    "sheenBottom": "#0AFFFFFF",
+    "edgeLight": "#59FFFFFF",
+    "edgeShadow": "#0FFFFFFF",
+    "innerGlow": "#1AFFFFFF"
+  },
+
+  "radius": { "small": 8, "medium": 12, "large": 20, "pill": 999 },
+
+  "spacing": { "xs": 4, "s": 8, "m": 12, "l": 16, "xl": 24, "xxl": 32 },
+
+  "fonts": {
+    "ui": "Inter, Segoe UI Variable Text, Segoe UI",
+    "mono": "JetBrains Mono, Cascadia Mono, Consolas"
+  },
+
+  "fontSizes": { "caption": 12, "body": 14, "subtitle": 16, "title": 20, "display": 28 },
+
+  "motion": { "fast": 120, "base": 220, "slow": 380 },
+
+  "blur": { "backdrop": "acrylic" }
+}

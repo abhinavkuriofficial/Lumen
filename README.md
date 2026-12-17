@@ -8,8 +8,16 @@ are loaded into memory. Every feature's idle RAM is published in [RAM_LOG.md](RA
 
 ## Status
 
-Early development (v0.1). Right now: module system, JSON theme engine and a
-theme preview window.
+Early development (v0.1). Right now: module system, JSON theme engine, a
+theme preview window, and the first version of the Dock:
+
+- your taskbar's pinned apps with their own icons
+- icon shape: Original, Rounded, Circle or Square
+- icon size, magnification and launch bounce options
+- real acrylic blur behind a rounded glass plate
+- steps aside automatically when a game or video goes fullscreen
+
+The Windows taskbar is left untouched. Settings are saved in `%APPDATA%\Lumen`.
 
 ## Project layout
 
@@ -19,7 +27,9 @@ Themes/                 theme JSON files (lumen-midnight.json)
 src/Lumen.App/          the Lumen.exe that starts everything
 src/Lumen.Core/         modules, theme engine, glass controls, memory meter
 src/Lumen.Blur/         Mica / Acrylic backdrops and window corners
-src/Lumen.Dock/         the dock (coming soon)
+src/Lumen.Dock/         the dock: your apps, real icons, shapes, magnification
+src/Lumen.Motion/       minimize and restore animations (Dock, Swoop, Zoom, Fade, Slide)
+src/Lumen.Widgets/      desktop widgets: clock, calendar, system stats
 ```
 
 ## Run it

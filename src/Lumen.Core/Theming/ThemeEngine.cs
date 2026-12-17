@@ -87,6 +87,7 @@ public static class ThemeEngine
         AddColor(d, "Success", t.Colors.Success);
         AddColor(d, "Warning", t.Colors.Warning);
         AddColor(d, "Danger", t.Colors.Danger);
+        AddColor(d, "Tile", t.Colors.Tile);
 
         // ---- Signature gradient ----
         d["Lumen.Brush.AccentGradient"] = Linear(Parse(t.Gradient.From), Parse(t.Gradient.To), t.Gradient.Angle);

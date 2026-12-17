@@ -482,3 +482,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Lumen: the *.app rule above is for macOS bundles. Our app project folder is named Lumen.App, so keep it.
+!src/Lumen.App/
+

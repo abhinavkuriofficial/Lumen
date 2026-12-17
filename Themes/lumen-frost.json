@@ -1,0 +1,50 @@
+{
+  "name": "Lumen Frost",
+  "author": "Lumen",
+  "version": "1.0.0",
+  "mode": "light",
+
+  "colors": {
+    "background": "#F3F5FA",
+    "windowTint": "#A6F3F5FA",
+    "surfaceGlass": "#73FFFFFF",
+    "surfaceRaised": "#D9FFFFFF",
+    "border": "#1F0B0F1A",
+    "textPrimary": "#111627",
+    "textSecondary": "#4A5468",
+    "textDisabled": "#8A93A6",
+    "textOnAccent": "#0B0F1A",
+    "accentPrimary": "#0796BA",
+    "accentSecondary": "#6C5CE7",
+    "highlight": "#D6489F",
+    "success": "#0B8A5F",
+    "warning": "#A86A12",
+    "danger": "#D93A48",
+    "tile": "#FFFFFF"
+  },
+
+  "gradient": { "from": "#5EE7FF", "to": "#8B7BFF", "angle": 135 },
+
+  "glass": {
+    "sheenTop": "#B3FFFFFF",
+    "sheenBottom": "#59FFFFFF",
+    "edgeLight": "#FFFFFFFF",
+    "edgeShadow": "#1A0B0F1A",
+    "innerGlow": "#80FFFFFF"
+  },
+
+  "radius": { "small": 8, "medium": 12, "large": 20, "pill": 999 },
+
+  "spacing": { "xs": 4, "s": 8, "m": 12, "l": 16, "xl": 24, "xxl": 32 },
+
+  "fonts": {
+    "ui": "Inter, Segoe UI Variable Text, Segoe UI",
+    "mono": "JetBrains Mono, Cascadia Mono, Consolas"
+  },
+
+  "fontSizes": { "caption": 12, "body": 14, "subtitle": 16, "title": 20, "display": 28 },
+
+  "motion": { "fast": 120, "base": 220, "slow": 380 },
+
+  "blur": { "backdrop": "acrylic" }
+}

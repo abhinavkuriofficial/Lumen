@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lumen.App: the small .exe that starts everything. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Lumen.App</RootNamespace>
+    <AssemblyName>Lumen</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <!-- Low-RAM runtime settings -->
+    <!-- Note: InvariantGlobalization is NOT used. WPF's font system needs culture data and crashes without it. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>       <!-- workstation GC = smaller heaps -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection> <!-- no extra background GC thread -->
+    <TieredPGO>true</TieredPGO>
+    <!-- ReadyToRun (faster start) is switched on when we publish a release:
+         dotnet publish -c Release -r win-x64 -p:PublishReadyToRun=true -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lumen.Core\Lumen.Core.csproj" />
+    <ProjectReference Include="..\Lumen.Blur\Lumen.Blur.csproj" />
+    <ProjectReference Include="..\Lumen.Dock\Lumen.Dock.csproj" />
+    <ProjectReference Include="..\Lumen.Motion\Lumen.Motion.csproj" />
+    <ProjectReference Include="..\Lumen.Widgets\Lumen.Widgets.csproj" />
+  </ItemGroup>
+
+  <!-- Copy every theme JSON from the repo's Themes folder next to Lumen.exe -->
+  <ItemGroup>
+    <None Include="..\..\Themes\*.json" Link="Themes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

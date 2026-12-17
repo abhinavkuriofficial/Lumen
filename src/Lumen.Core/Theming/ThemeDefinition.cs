@@ -39,6 +39,7 @@ public sealed class ThemeColors
     public string Success { get; set; } = "#5CF2B0";
     public string Warning { get; set; } = "#FFC857";
     public string Danger { get; set; } = "#FF6B7A";
+    public string Tile { get; set; } = "#EEF1F7";          // plate behind app icons (Rounded/Circle/Square)
 }
 
 public sealed class ThemeGradient

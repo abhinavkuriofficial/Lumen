@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Lumen.Dock: the dock. Empty for now, real work comes in a later step. -->
+  <!-- Lumen.Dock: the dock with real app icons, shape options and magnification. -->
   <PropertyGroup>
     <RootNamespace>Lumen.Dock</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Lumen.Core\Lumen.Core.csproj" />
+    <ProjectReference Include="..\Lumen.Blur\Lumen.Blur.csproj" />
   </ItemGroup>
 </Project>

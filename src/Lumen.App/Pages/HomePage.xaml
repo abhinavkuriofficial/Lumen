@@ -1,0 +1,65 @@
+<UserControl x:Class="Lumen.App.Pages.HomePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Lumen.Core.Controls;assembly=Lumen.Core">
+    <StackPanel>
+        <TextBlock Text="Home" Style="{StaticResource Lumen.Text.Subtitle}" FontSize="{DynamicResource Lumen.FontSize.Title}" FontWeight="SemiBold" />
+        <TextBlock Text="Everything Lumen is doing, at a glance." Margin="0,2,0,16" Style="{StaticResource Lumen.Text.Caption}" />
+
+        <!-- Memory + Game Mode -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.5*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <c:GlassCard>
+                <Grid>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="7" Height="7" Fill="{DynamicResource Lumen.Brush.Success}" VerticalAlignment="Center" />
+                            <TextBlock Text="Memory" Margin="8,0,0,0" Style="{StaticResource Lumen.Text.Caption}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock x:Name="RamValue" Text="--" FontSize="44" FontWeight="Medium" Foreground="{DynamicResource Lumen.Brush.Success}" />
+                            <TextBlock Text="MB" Margin="6,0,0,8" VerticalAlignment="Bottom" Style="{StaticResource Lumen.Text.Body}" Foreground="{DynamicResource Lumen.Brush.TextSecondary}" />
+                        </StackPanel>
+                        <TextBlock x:Name="RamNote" Text="Click Measure to see how much RAM Lumen uses." Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <c:GlassButton Variant="Secondary" Content="Measure" Height="32" HorizontalAlignment="Right" VerticalAlignment="Top" Click="Measure_Click" />
+                </Grid>
+            </c:GlassCard>
+
+            <c:GlassCard Grid.Column="2">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="Game Mode" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" FontWeight="Medium" />
+                        <c:LumenToggle x:Name="GameToggle" HorizontalAlignment="Right" AutomationProperties.Name="Game Mode"
+                                       Checked="GameToggle_Changed" Unchecked="GameToggle_Changed" />
+                    </Grid>
+                    <TextBlock x:Name="GameStatus" Margin="0,10,0,0" Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" />
+                </StackPanel>
+            </c:GlassCard>
+        </Grid>
+
+        <!-- Quick toggles -->
+        <TextBlock Text="Quick toggles" Margin="2,18,0,8" Style="{StaticResource Lumen.Text.Body}" FontWeight="Medium" />
+        <UniformGrid x:Name="Quick" Columns="3" />
+
+        <!-- Theme -->
+        <Grid Margin="2,18,0,8">
+            <TextBlock Text="Theme" Style="{StaticResource Lumen.Text.Body}" FontWeight="Medium" />
+            <c:GlassButton Variant="Ghost" Content="Change" Height="26" Padding="10,0" HorizontalAlignment="Right" Click="ChangeTheme_Click" />
+        </Grid>
+        <c:GlassCard Padding="12">
+            <StackPanel Orientation="Horizontal">
+                <ContentControl x:Name="ThemePreview" Width="150" Height="84" />
+                <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="ThemeName" Style="{StaticResource Lumen.Text.Body}" FontWeight="Medium" />
+                    <TextBlock x:Name="ThemeMode" Style="{StaticResource Lumen.Text.Caption}" />
+                </StackPanel>
+            </StackPanel>
+        </c:GlassCard>
+    </StackPanel>
+</UserControl>

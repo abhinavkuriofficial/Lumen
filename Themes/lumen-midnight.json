@@ -19,7 +19,8 @@
     "highlight": "#FF8AD8",
     "success": "#5CF2B0",
     "warning": "#FFC857",
-    "danger": "#FF6B7A"
+    "danger": "#FF6B7A",
+    "tile": "#EEF1F7"
   },
 
   "gradient": { "from": "#5EE7FF", "to": "#8B7BFF", "angle": 135 },

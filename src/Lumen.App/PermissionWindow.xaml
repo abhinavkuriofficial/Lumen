@@ -1,0 +1,39 @@
+<Window x:Class="Lumen.App.PermissionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:Lumen.Core.Controls;assembly=Lumen.Core"
+        Title="Lumen needs your permission"
+        Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="Transparent"
+        FontFamily="{DynamicResource Lumen.Font.Ui}"
+        Foreground="{DynamicResource Lumen.Brush.TextPrimary}"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0" />
+    </WindowChrome.WindowChrome>
+
+    <!-- Asked once. Nothing is drawn on the desktop until the user says yes. -->
+    <Border Background="{DynamicResource Lumen.Brush.Background}"
+            BorderBrush="{DynamicResource Lumen.Brush.Border}" BorderThickness="1" Padding="24,20,24,20">
+        <StackPanel>
+            <TextBlock Text="Allow Lumen to draw on your desktop?" Style="{StaticResource Lumen.Text.Subtitle}" FontWeight="SemiBold" />
+            <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Style="{StaticResource Lumen.Text.Caption}"
+                       Text="Lumen shows the dock and glass effects on top of other windows." />
+
+            <Grid Margin="0,14,0,0">
+                <TextBlock Text="Start Lumen with Windows" VerticalAlignment="Center" Style="{StaticResource Lumen.Text.Body}" />
+                <c:LumenToggle x:Name="StartupCheck" IsChecked="True" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               AutomationProperties.Name="Start Lumen with Windows" />
+            </Grid>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <c:GlassButton x:Name="NotNowButton" Variant="Secondary" Content="Not now" Click="NotNow_Click" IsCancel="True" />
+                <c:GlassButton x:Name="AllowButton" Variant="Primary" Content="Allow" Margin="10,0,0,0" Click="Allow_Click" IsDefault="True" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
