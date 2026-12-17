@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lumen.Core: module system, theme engine, shared glass controls. -->
+  <PropertyGroup>
+    <RootNamespace>Lumen.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

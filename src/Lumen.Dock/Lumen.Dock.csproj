@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lumen.Dock: the dock. Empty for now, real work comes in a later step. -->
+  <PropertyGroup>
+    <RootNamespace>Lumen.Dock</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lumen.Core\Lumen.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lumen.Blur: asks Windows for Mica / Acrylic behind our windows. -->
+  <PropertyGroup>
+    <RootNamespace>Lumen.Blur</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lumen.Core\Lumen.Core.csproj" />
+  </ItemGroup>
+</Project>

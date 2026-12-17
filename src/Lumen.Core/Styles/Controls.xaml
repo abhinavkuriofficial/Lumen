@@ -1,0 +1,220 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="clr-namespace:Lumen.Core.Controls">
+
+    <!--
+        Lumen control styles.
+        Rule: never hardcode a color or size here. Always use {DynamicResource Lumen.xxx}
+        tokens from the theme engine, so every theme restyles everything.
+    -->
+
+    <!-- Base text styles -->
+    <Style x:Key="Lumen.Text.Caption" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource Lumen.Font.Ui}" />
+        <Setter Property="FontSize" Value="{DynamicResource Lumen.FontSize.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Lumen.Brush.TextSecondary}" />
+    </Style>
+    <Style x:Key="Lumen.Text.Body" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource Lumen.Font.Ui}" />
+        <Setter Property="FontSize" Value="{DynamicResource Lumen.FontSize.Body}" />
+        <Setter Property="Foreground" Value="{DynamicResource Lumen.Brush.TextPrimary}" />
+    </Style>
+    <Style x:Key="Lumen.Text.Subtitle" TargetType="TextBlock" BasedOn="{StaticResource Lumen.Text.Body}">
+        <Setter Property="FontSize" Value="{DynamicResource Lumen.FontSize.Subtitle}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style x:Key="Lumen.Text.Display" TargetType="TextBlock" BasedOn="{StaticResource Lumen.Text.Body}">
+        <Setter Property="FontSize" Value="{DynamicResource Lumen.FontSize.Display}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="Lumen.Text.Mono" TargetType="TextBlock" BasedOn="{StaticResource Lumen.Text.Body}">
+        <Setter Property="FontFamily" Value="{DynamicResource Lumen.Font.Mono}" />
+    </Style>
+
+    <!-- ============ GlassCard ============ -->
+    <Style TargetType="c:GlassCard">
+        <Setter Property="Padding" Value="{DynamicResource Lumen.Pad.Xl}" />
+        <Setter Property="Foreground" Value="{DynamicResource Lumen.Brush.TextPrimary}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:GlassCard">
+                    <Grid>
+                        <!-- 1 tint and sheen + 2 edge light (brighter top-left) -->
+                        <Border CornerRadius="{DynamicResource Lumen.Radius.Large}"
+                                Background="{DynamicResource Lumen.Brush.GlassFill}"
+                                BorderBrush="{DynamicResource Lumen.Brush.GlassEdge}"
+                                BorderThickness="1" />
+                        <!-- 3 soft inner glow, drawn once -->
+                        <Border Margin="1" CornerRadius="{DynamicResource Lumen.Radius.Large}"
+                                Background="{DynamicResource Lumen.Brush.GlassGlow}" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ============ GlassButton ============ -->
+    <Style TargetType="c:GlassButton">
+        <Setter Property="FontFamily" Value="{DynamicResource Lumen.Font.Ui}" />
+        <Setter Property="FontSize" Value="{DynamicResource Lumen.FontSize.Body}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Background" Value="{DynamicResource Lumen.Brush.SurfaceGlass}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Lumen.Brush.GlassEdge}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource Lumen.Brush.TextPrimary}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:GlassButton">
+                    <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
+                        <!-- focus ring for keyboard users -->
+                        <Border x:Name="FocusRing" Margin="-3" Opacity="0" BorderThickness="2"
+                                CornerRadius="{DynamicResource Lumen.Radius.Medium}"
+                                BorderBrush="{DynamicResource Lumen.Brush.AccentPrimary}" />
+                        <Border CornerRadius="{DynamicResource Lumen.Radius.Small}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" />
+                        <!-- top sheen, makes even the gradient button feel like glass -->
+                        <Border CornerRadius="{DynamicResource Lumen.Radius.Small}" Margin="1"
+                                Background="{DynamicResource Lumen.Brush.GlassGlow}" />
+                        <!-- hover brighten layer -->
+                        <Border x:Name="HoverLayer" CornerRadius="{DynamicResource Lumen.Radius.Small}"
+                                Background="{DynamicResource Lumen.Brush.TextPrimary}" Opacity="0" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <!-- Hover = slight brighten + 1px lift -->
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="HoverLayer" Property="Opacity" Value="0.08" />
+                            <Setter TargetName="Root" Property="RenderTransform">
+                                <Setter.Value><TranslateTransform Y="-1" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <!-- Press = scale 0.98 -->
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="RenderTransform">
+                                <Setter.Value><ScaleTransform ScaleX="0.98" ScaleY="0.98" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <!-- Focus = accent ring -->
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="FocusRing" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Variant" Value="Primary">
+                <Setter Property="Background" Value="{DynamicResource Lumen.Brush.AccentGradient}" />
+                <Setter Property="Foreground" Value="{DynamicResource Lumen.Brush.TextOnAccent}" />
+                <Setter Property="BorderThickness" Value="0" />
+            </Trigger>
+            <Trigger Property="Variant" Value="Ghost">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="{DynamicResource Lumen.Brush.TextSecondary}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ============ LumenToggle (gradient when on) ============ -->
+    <Style TargetType="c:LumenToggle">
+        <Setter Property="Width" Value="38" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:LumenToggle">
+                    <Grid>
+                        <Border x:Name="FocusRing" Margin="-3" Opacity="0" BorderThickness="2"
+                                CornerRadius="{DynamicResource Lumen.Radius.Pill}"
+                                BorderBrush="{DynamicResource Lumen.Brush.AccentPrimary}" />
+                        <!-- off track -->
+                        <Border CornerRadius="{DynamicResource Lumen.Radius.Pill}"
+                                Background="{DynamicResource Lumen.Brush.SurfaceRaised}"
+                                BorderBrush="{DynamicResource Lumen.Brush.Border}" BorderThickness="1" />
+                        <!-- on track: fades in with the gradient -->
+                        <Border x:Name="PART_OnFill" Opacity="0"
+                                CornerRadius="{DynamicResource Lumen.Radius.Pill}"
+                                Background="{DynamicResource Lumen.Brush.AccentGradient}" />
+                        <!-- knob -->
+                        <Ellipse Width="16" Height="16" Margin="3,0" HorizontalAlignment="Left"
+                                 Fill="{DynamicResource Lumen.Brush.TextPrimary}">
+                            <Ellipse.RenderTransform>
+                                <TranslateTransform x:Name="PART_KnobMove" />
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="FocusRing" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ============ Segmented choice (used for options like corners, backdrop) ============ -->
+    <Style x:Key="Lumen.Segment" TargetType="RadioButton">
+        <Setter Property="FontFamily" Value="{DynamicResource Lumen.Font.Ui}" />
+        <Setter Property="FontSize" Value="{DynamicResource Lumen.FontSize.Caption}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource Lumen.Brush.TextSecondary}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Pill" CornerRadius="{DynamicResource Lumen.Radius.Small}"
+                            Background="Transparent" BorderThickness="1" BorderBrush="Transparent"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource Lumen.Brush.TextPrimary}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Lumen.Brush.SurfaceRaised}" />
+                            <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Lumen.Brush.GlassEdge}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Lumen.Brush.TextPrimary}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Lumen.Brush.AccentPrimary}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Track that holds a row of segments -->
+    <Style x:Key="Lumen.SegmentTrack" TargetType="Border">
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Lumen.Radius.Medium}" />
+        <Setter Property="Background" Value="{DynamicResource Lumen.Brush.SurfaceGlass}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Lumen.Brush.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+</ResourceDictionary>
