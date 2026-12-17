@@ -45,6 +45,10 @@ public partial class DockWindow : Window
     private readonly DispatcherTimer _hideDelay = new() { Interval = TimeSpan.FromMilliseconds(700) };
     private DockEdgeWindow? _edge;
     private RunningApps? _running;
+    private static readonly int TaskbarCreated = (int)RegisterWindowMessage("TaskbarCreated");
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern uint RegisterWindowMessage(string name);
     private string _openOnlySignature = "";
     private bool _slidAway;
     private bool _syncingBlurEachFrame;
@@ -67,7 +71,17 @@ public partial class DockWindow : Window
         _useBlur = useBlur;
         if (useBlur) _blur = new DockBlurWindow();
 
-        SourceInitialized += (_, _) => NativeDock.MakeToolWindow(new WindowInteropHelper(this).Handle, clickThrough: false);
+        SourceInitialized += (_, _) =>
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            NativeDock.MakeToolWindow(hwnd, clickThrough: false);
+            // Explorer restarted: a new taskbar appeared, hide it again while the dock is on.
+            HwndSource.FromHwnd(hwnd)?.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
+            {
+                if (msg == TaskbarCreated && msg != 0) Lumen.Core.Desktop.Taskbar.HideAgainIfNeeded();
+                return IntPtr.Zero;
+            });
+        };
 
         DockArea.RenderTransform = _slide;
         _hideDelay.Tick += (_, _) =>

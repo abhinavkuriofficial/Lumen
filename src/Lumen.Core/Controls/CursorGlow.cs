@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 namespace Lumen.Core.Controls;
 
@@ -10,7 +10,10 @@ namespace Lumen.Core.Controls;
 ///
 /// Turn it on with c:CursorGlow.Enabled="True". The control's template needs an element
 /// named PART_Glow (a Border on top of the background, below the content).
-/// Runs only on mouse events over that control: nothing happens while the mouse is elsewhere.
+///
+/// Smooth and steady: the light moves a fixed share of the way to the mouse on every screen frame
+/// (the same feel at 60 Hz or 144 Hz), so it never jumps or restarts. Frames are only used while
+/// the mouse is on a glowing control or a light is still fading out; then it stops completely.
 /// </summary>
 public static class CursorGlow
 {
@@ -27,8 +30,25 @@ public static class CursorGlow
     public static Color? GetColor(DependencyObject d) => (Color?)d.GetValue(ColorProperty);
     public static void SetColor(DependencyObject d, Color? value) => d.SetValue(ColorProperty, value);
 
-    private static readonly Duration Follow = new(TimeSpan.FromMilliseconds(110));
-    private static readonly Duration Fade = new(TimeSpan.FromMilliseconds(180));
+    // How quickly the light catches up (higher = tighter). Per second, frame-rate independent.
+    private const double FollowSpeed = 16, FadeInSpeed = 12, FadeOutSpeed = 8;
+
+    /// <summary>One glowing control's light.</summary>
+    private sealed class Light
+    {
+        public required Control Owner;
+        public Border? Glow;
+        public RadialGradientBrush? Brush;
+        public Point Pos, Target;
+        public double Opacity, TargetOpacity;
+    }
+
+    private static readonly DependencyProperty LightProperty = DependencyProperty.RegisterAttached(
+        "Light", typeof(Light), typeof(CursorGlow));
+
+    private static readonly HashSet<Light> Active = new();
+    private static TimeSpan _lastFrame;
+    private static bool _ticking;
 
     private static void OnEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -47,61 +67,121 @@ public static class CursorGlow
         }
     }
 
-    private static Border? Glow(Control c) => c.Template?.FindName("PART_Glow", c) as Border;
+    private static Light LightOf(Control c)
+    {
+        if (c.GetValue(LightProperty) is not Light light)
+        {
+            light = new Light { Owner = c };
+            c.SetValue(LightProperty, light);
+        }
+        return light;
+    }
 
-    private static void OnEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    private static void OnEnter(object sender, MouseEventArgs e)
     {
         var c = (Control)sender;
-        if (Glow(c) is not { } glow || !c.IsEnabled) return;
+        if (!c.IsEnabled || c.Template?.FindName("PART_Glow", c) is not Border glow) return;
+        var light = LightOf(c);
 
-        // A fresh light each time, so it always has the current theme's color.
+        // Same brush every time (no flicker); its color follows the current theme.
         var color = GetColor(c) ?? (c.TryFindResource("Lumen.Color.AccentPrimary") as Color? ?? Colors.White);
-        var p = e.GetPosition(glow);
-        double radius = Math.Clamp(Math.Max(glow.ActualWidth, glow.ActualHeight) * 0.45, 40, 120);
-        var brush = new RadialGradientBrush
+        if (light.Glow != glow || light.Brush is null)
         {
-            MappingMode = BrushMappingMode.Absolute,
-            Center = p,
-            GradientOrigin = p,
-            RadiusX = radius,
-            RadiusY = radius,
-        };
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x55, color.R, color.G, color.B), 0));
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x18, color.R, color.G, color.B), 0.55));
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0, color.R, color.G, color.B), 1));
-        glow.Background = brush;
-        FadeTo(glow, 1);
+            light.Glow = glow;
+            light.Brush = new RadialGradientBrush { MappingMode = BrushMappingMode.Absolute };
+            for (int i = 0; i < 3; i++) light.Brush.GradientStops.Add(new GradientStop());
+            glow.Background = light.Brush;
+        }
+        var stops = light.Brush.GradientStops;
+        stops[0].Color = Color.FromArgb(0x55, color.R, color.G, color.B); stops[0].Offset = 0;
+        stops[1].Color = Color.FromArgb(0x1C, color.R, color.G, color.B); stops[1].Offset = 0.5;
+        stops[2].Color = Color.FromArgb(0x00, color.R, color.G, color.B); stops[2].Offset = 1;
+        light.Brush.RadiusX = light.Brush.RadiusY =
+            Math.Clamp(Math.Max(glow.ActualWidth, glow.ActualHeight) * 0.45, 40, 120);
+
+        var p = e.GetPosition(glow);
+        light.Target = p;
+        // Coming from outside: start right at the mouse. Still fading out: glide from where it is.
+        if (light.Opacity < 0.05) light.Pos = p;
+        light.TargetOpacity = 1;
+        Start(light);
     }
 
-    private static void OnMove(object sender, System.Windows.Input.MouseEventArgs e)
+    private static void OnMove(object sender, MouseEventArgs e)
     {
-        var c = (Control)sender;
-        if (Glow(c) is not { Background: RadialGradientBrush brush } glow) return;
-        var p = e.GetPosition(glow);
+        var light = LightOf((Control)sender);
+        if (light.Glow is null) return;
+        light.Target = e.GetPosition(light.Glow);
+        if (light.TargetOpacity == 0 && light.Owner.IsMouseOver) light.TargetOpacity = 1;
+        Start(light);
+    }
+
+    private static void OnLeave(object sender, MouseEventArgs e)
+    {
+        var light = LightOf((Control)sender);
+        if (light.Glow is null) return;
+        light.TargetOpacity = 0;
+        Start(light);
+    }
+
+    private static void Start(Light light)
+    {
         if (!Lumen.Core.Diagnostics.Effects.AnimationsOn)
         {
-            brush.Center = brush.GradientOrigin = p;
+            // Reduce motion: no gliding or fading, the light simply sits under the mouse.
+            light.Pos = light.Target;
+            light.Opacity = light.TargetOpacity;
+            Apply(light);
             return;
         }
-        // Glide a little behind the mouse, which reads as a soft moving light.
-        var move = new PointAnimation(p, Follow) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
-        brush.BeginAnimation(RadialGradientBrush.CenterProperty, move);
-        brush.BeginAnimation(RadialGradientBrush.GradientOriginProperty, move);
+        Active.Add(light);
+        if (_ticking) return;
+        _ticking = true;
+        _lastFrame = TimeSpan.Zero;
+        CompositionTarget.Rendering += OnFrame;
     }
 
-    private static void OnLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    private static void OnFrame(object? sender, EventArgs e)
     {
-        if (Glow((Control)sender) is { } glow) FadeTo(glow, 0);
-    }
+        var now = ((RenderingEventArgs)e).RenderingTime;
+        if (now == _lastFrame) return; // WPF can call twice for one frame
+        double dt = _lastFrame == TimeSpan.Zero ? 1 / 60.0 : Math.Min((now - _lastFrame).TotalSeconds, 0.05);
+        _lastFrame = now;
 
-    private static void FadeTo(UIElement glow, double to)
-    {
-        if (!Lumen.Core.Diagnostics.Effects.AnimationsOn)
+        double follow = 1 - Math.Exp(-FollowSpeed * dt);
+        List<Light>? done = null;
+        foreach (var light in Active)
         {
-            glow.BeginAnimation(UIElement.OpacityProperty, null);
-            glow.Opacity = to;
-            return;
+            light.Pos = new Point(
+                light.Pos.X + (light.Target.X - light.Pos.X) * follow,
+                light.Pos.Y + (light.Target.Y - light.Pos.Y) * follow);
+            double fade = 1 - Math.Exp(-(light.TargetOpacity > light.Opacity ? FadeInSpeed : FadeOutSpeed) * dt);
+            light.Opacity += (light.TargetOpacity - light.Opacity) * fade;
+
+            bool settled = Math.Abs(light.Target.X - light.Pos.X) < 0.3 && Math.Abs(light.Target.Y - light.Pos.Y) < 0.3
+                           && Math.Abs(light.TargetOpacity - light.Opacity) < 0.01;
+            if (settled)
+            {
+                light.Pos = light.Target;
+                light.Opacity = light.TargetOpacity;
+                (done ??= new()).Add(light);
+            }
+            Apply(light);
         }
-        glow.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(to, Fade));
+
+        if (done is not null) foreach (var l in done) Active.Remove(l);
+        if (Active.Count == 0)
+        {
+            CompositionTarget.Rendering -= OnFrame;
+            _ticking = false;
+        }
+    }
+
+    private static void Apply(Light light)
+    {
+        if (light.Brush is null || light.Glow is null) return;
+        light.Brush.Center = light.Pos;
+        light.Brush.GradientOrigin = light.Pos;
+        light.Glow.Opacity = light.Opacity;
     }
 }

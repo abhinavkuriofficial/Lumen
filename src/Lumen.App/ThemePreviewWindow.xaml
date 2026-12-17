@@ -372,7 +372,7 @@
                                 <Grid>
                                     <StackPanel Margin="0,0,70,0">
                                         <TextBlock Text="Hide Windows taskbar" Style="{StaticResource Lumen.Text.Body}" />
-                                        <TextBlock Text="Only the dock shows. The taskbar still slides up at the bottom edge, and comes back fully when the dock is off."
+                                        <TextBlock Text="Only the dock shows, the taskbar stays away completely. The Windows key still opens Start. The taskbar comes back as it was when the dock is off or Lumen closes."
                                                    Style="{StaticResource Lumen.Text.Caption}" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <c:LumenToggle x:Name="TaskbarToggle" HorizontalAlignment="Right" VerticalAlignment="Center"

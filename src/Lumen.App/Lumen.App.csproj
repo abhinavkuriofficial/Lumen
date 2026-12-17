@@ -5,6 +5,8 @@
     <RootNamespace>Lumen.App</RootNamespace>
     <AssemblyName>Lumen</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- App icon (made by assets/make_logo.py, 16 to 256 px) -->
+    <ApplicationIcon>Lumen.ico</ApplicationIcon>
     <!-- Windows 10 SDK target so the Pill can read "Now playing". Still runs on Windows 10 1809 and newer. -->
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>

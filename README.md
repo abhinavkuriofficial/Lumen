@@ -24,6 +24,7 @@ The Windows taskbar is left untouched. Settings are saved in `%APPDATA%\Lumen`.
 ```
 Lumen.sln
 Themes/                 theme JSON files (lumen-midnight.json)
+assets/                 Lumen logo PNGs (1024, 512, 256) and make_logo.py, which also makes the app icon
 src/Lumen.App/          the Lumen.exe that starts everything
 src/Lumen.Core/         modules, theme engine, glass controls, memory meter
 src/Lumen.Blur/         Mica / Acrylic backdrops and window corners
