@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lumen.Bar: a thin menu bar at the top of the screen with the app name, search and status. -->
+  <PropertyGroup>
+    <RootNamespace>Lumen.Bar</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lumen.Core\Lumen.Core.csproj" />
+  </ItemGroup>
+</Project>

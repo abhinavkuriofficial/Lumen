@@ -25,8 +25,8 @@ internal static class ModuleCatalog
             "M5,5 L11,5 A3,3 0 0 1 11,11 L5,11 A3,3 0 0 1 5,5 Z", true),
         new("spot", "Spot", "Alt+Space launcher for apps, files and quick math.",
             "M7,2 A5,5 0 1 0 7,12 A5,5 0 1 0 7,2 Z M10.5,10.5 L14,14", true),
-        new("bar", "Bar", "A top menu bar with search.",
-            "M1,2 L15,2 L15,5 L1,5 Z M3,8 L13,8 M3,11 L10,11", false, "Coming in v0.5"),
+        new("bar", "Bar", "A thin bar at the top: the app in front, search, Wi-Fi, battery and the time.",
+            "M1,2 L15,2 L15,5 L1,5 Z M3,8 L13,8 M3,11 L10,11", true),
         new("hub", "Hub", "Browse and share community themes.",
             "M8,1 L14,4.5 L14,11.5 L8,15 L2,11.5 L2,4.5 Z M8,8 L14,4.5 M8,8 L2,4.5 M8,8 L8,15", false, "Coming in v1.0"),
     };

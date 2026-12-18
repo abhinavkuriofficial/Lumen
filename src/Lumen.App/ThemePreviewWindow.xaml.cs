@@ -234,6 +234,7 @@ public partial class ThemePreviewWindow : Window
             "widgets" => NavWidgets,
             "pill" => NavPill,
             "spot" => NavSpot,
+            "bar" => NavBar,
             "dock" => NavDock,
             "motion" => NavMotion,
             "glass" => NavGlass,
@@ -244,13 +245,14 @@ public partial class ThemePreviewWindow : Window
 
     private FrameworkElement? LazyPage(RadioButton nav)
     {
-        if (nav != NavHome && nav != NavThemes && nav != NavWidgets && nav != NavPill && nav != NavSpot) return null;
+        if (nav != NavHome && nav != NavThemes && nav != NavWidgets && nav != NavPill && nav != NavSpot && nav != NavBar) return null;
         if (!_lazyPages.TryGetValue(nav, out var page))
         {
             page = nav == NavHome ? new global::Lumen.App.Pages.HomePage()
                 : nav == NavThemes ? new global::Lumen.App.Pages.ThemesPage()
                 : nav == NavPill ? new global::Lumen.App.Pages.PillPage()
                 : nav == NavSpot ? new global::Lumen.App.Pages.SpotPage()
+                : nav == NavBar ? new global::Lumen.App.Pages.BarPage()
                 : new global::Lumen.App.Pages.WidgetsPage();
             _lazyPages[nav] = page;
         }

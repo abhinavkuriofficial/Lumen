@@ -65,12 +65,23 @@ internal sealed class PillWindow : Window
         Content = new Grid { Children = { _shell } };
 
         Lumen.Core.Theming.ThemeEngine.ThemeChanged += OnThemeChanged;
-        Closed += (_, _) => Lumen.Core.Theming.ThemeEngine.ThemeChanged -= OnThemeChanged;
+        Closed += (_, _) =>
+        {
+            Lumen.Core.Theming.ThemeEngine.ThemeChanged -= OnThemeChanged;
+            SystemParameters.StaticPropertyChanged -= OnScreenAreaChanged;
+        };
+        // The free screen area changed (e.g. the Bar took the top strip): move with it.
+        SystemParameters.StaticPropertyChanged += OnScreenAreaChanged;
         SourceInitialized += (_, _) => MakeOverlay();
         ApplyLook();
     }
 
     private void OnThemeChanged(Lumen.Core.Theming.ThemeDefinition _) => ApplyLook();
+
+    private void OnScreenAreaChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.WorkArea)) Dispatcher.BeginInvoke(ApplyLook);
+    }
 
     /// <summary>Position, size and solid/glass look from the settings.</summary>
     public void ApplyLook()

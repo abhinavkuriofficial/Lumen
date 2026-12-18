@@ -17,7 +17,7 @@ namespace Lumen.App;
 public partial class App : Application
 {
     /// <summary>Modules that draw outside Lumen's own window and so need the user's permission.</summary>
-    private static readonly HashSet<string> DesktopModules = new() { "dock", "motion", "widgets", "pill" };
+    private static readonly HashSet<string> DesktopModules = new() { "dock", "motion", "widgets", "pill", "bar" };
 
     /// <summary>True when Lumen was opened with Shift held (or --safe): everything stays off.</summary>
     public static bool SafeMode { get; private set; }
@@ -80,9 +80,25 @@ public partial class App : Application
         if (on) EnableSafely(id);
         else Modules.Disable(id);
         Settings.SetModuleEnabled(id, Modules.IsEnabled(id));
+        if (id == "spot") RefreshBar(); // the Bar's search button follows Spot
         if (!on) Current?.Dispatcher.BeginInvoke(MemoryMeter.TrimWorkingSet, DispatcherPriority.ApplicationIdle);
         ModulesChanged?.Invoke();
         return Modules.IsEnabled(id);
+    }
+
+    /// <summary>Spot was switched or its shortcut changed: the Bar updates its search button.</summary>
+    public static void RefreshBar()
+    {
+        if (Modules.IsEnabled("bar")) Modules.Get<Lumen.Bar.BarModule>("bar")?.Refresh();
+    }
+
+    /// <summary>Bring the settings window to the front (from the Bar's Lumen button).</summary>
+    public static void ShowSettings()
+    {
+        if (Current?.MainWindow is not { } w) return;
+        if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+        w.Show();
+        w.Activate();
     }
 
     /// <summary>Turn Game Mode on or off and remember it.</summary>
@@ -169,6 +185,17 @@ public partial class App : Application
         {
             Lumen.Spot.SpotModule.OnError = CrashLog.Write;
             return new Lumen.Spot.SpotModule();
+        });
+        Modules.Register("bar", () =>
+        {
+            Lumen.Bar.BarModule.OnError = CrashLog.Write;
+            Lumen.Bar.BarModule.OpenSettings = ShowSettings;
+            Lumen.Bar.BarModule.SearchAvailable = () => Modules.IsEnabled("spot");
+            Lumen.Bar.BarModule.OpenSearch = () => Modules.Get<Lumen.Spot.SpotModule>("spot")?.Open();
+            Lumen.Bar.BarModule.SearchKey = () => Modules.IsEnabled("spot")
+                ? Lumen.Spot.SpotSettings.HotkeyText(Modules.Get<Lumen.Spot.SpotModule>("spot")!.Settings.Hotkey)
+                : "";
+            return new Lumen.Bar.BarModule();
         });
 
         // Blur only touches Lumen's own windows, so it needs no permission. It goes first

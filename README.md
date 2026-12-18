@@ -8,16 +8,17 @@ are loaded into memory. Every feature's idle RAM is published in [RAM_LOG.md](RA
 
 ## Status
 
-Early development (v0.1). Right now: module system, JSON theme engine, a
-theme preview window, and the first version of the Dock:
+v0.5. What works today:
 
-- your taskbar's pinned apps with their own icons
-- icon shape: Original, Rounded, Circle or Square
-- icon size, magnification and launch bounce options
-- real acrylic blur behind a rounded glass plate
-- steps aside automatically when a game or video goes fullscreen
+- **Dock**: pinned and open apps with real icons, Start button, Microsoft Store, magnification,
+  launch bounce, auto-hide. While it is on, the Windows taskbar is hidden and comes back as it was.
+- **Bar**: a thin top bar with the app in front, search, Wi-Fi, battery and the clock.
+- **Spot**: Alt+Space launcher for apps, files, quick math and clipboard history.
+- **Motion**: smooth minimize and restore animations.
+- **Widgets** and the **Pill** (music, timer, charging).
+- **Themes** in JSON, glass blur, Game Mode, settings export and import.
 
-The Windows taskbar is left untouched. Settings are saved in `%APPDATA%\Lumen`.
+Everything steps aside when a game or video goes fullscreen. Settings are saved in `%APPDATA%\Lumen`.
 
 ## Project layout
 
@@ -33,6 +34,7 @@ src/Lumen.Motion/       minimize and restore animations (Dock, Swoop, Zoom, Fade
 src/Lumen.Widgets/      desktop widgets: clock, calendar, system stats
 src/Lumen.Pill/         the Pill at the top: music, focus timer, charging
 src/Lumen.Spot/         Alt+Space launcher: apps, files, quick math, clipboard history
+src/Lumen.Bar/          top bar: app in front, search (Spot), Wi-Fi, battery, clock
 ```
 
 ## Run it

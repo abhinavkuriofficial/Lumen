@@ -84,6 +84,7 @@ public partial class SpotPage : UserControl
         else return;
         Module.ApplySettings();
         ShowKeyState();
+        App.RefreshBar();
     }
 
     private void Try_Click(object sender, RoutedEventArgs e)

@@ -40,7 +40,7 @@ public partial class HomePage : UserControl
         UpdateGameStatus();
 
         Quick.Children.Clear();
-        foreach (var id in new[] { "dock", "motion", "widgets", "pill", "spot" })
+        foreach (var id in new[] { "dock", "motion", "widgets", "pill", "spot", "bar" })
             Quick.Children.Add(QuickTile(ModuleCatalog.Get(id)));
 
         ShowTheme();
