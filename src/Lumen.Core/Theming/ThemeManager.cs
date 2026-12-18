@@ -129,6 +129,36 @@ public static class ThemeManager
         return name;
     }
 
+    /// <summary>Save a theme made in Lumen as a new user theme (checked like an import). Returns its file name.</summary>
+    public static string SaveUserTheme(ThemeDefinition theme)
+    {
+        var temp = Path.Combine(Path.GetTempPath(), $"lumen-theme-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(temp, ThemeEngine.ToJson(theme));
+            return Import(temp);
+        }
+        finally
+        {
+            try { File.Delete(temp); } catch { }
+        }
+    }
+
+    /// <summary>Delete a theme the user imported or made. Built-in themes can never be deleted.</summary>
+    public static bool DeleteUserTheme(string file)
+    {
+        if (!IsSafeName(file)) return false;
+        var path = Path.Combine(UserFolder, file);
+        if (!File.Exists(path) || File.Exists(Path.Combine(_folder, file))) return false;
+        File.Delete(path);
+        // It was in use: fall back to the built-in theme for that side.
+        bool changed = false;
+        if (string.Equals(_darkFile, file, StringComparison.OrdinalIgnoreCase)) { _darkFile = DarkFile; changed = true; }
+        if (string.Equals(_lightFile, file, StringComparison.OrdinalIgnoreCase)) { _lightFile = LightFile; changed = true; }
+        if (changed) { _activeFile = null; ApplyResolved(animate: true); }
+        return true;
+    }
+
     /// <summary>Full path of a theme file, built-in folder first.</summary>
     public static string PathOf(string file)
     {

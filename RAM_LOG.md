@@ -14,6 +14,7 @@ Idle memory after each feature. Measured as Task Manager's "Memory" column
 | 2026-12-18 | v0.5 step 1: Spot launcher (apps, files, quick math, clipboard history) | ~12 MB idle (Spot on, not opened); 3-7 MB after closing it | 0% (wakes only on the hotkey) |
 | 2026-12-18 | Motion timing fix, Modules page removed, settings export and import, taskbar hide, dock auto-hide, Start button, open apps in dock | ~10-14 MB idle (blur, dock, motion, spot) | 0% (motion frame thread exists only during an animation) |
 | 2026-12-18 | v0.5 step 2: top Bar (app name, search, Wi-Fi, battery, clock), Bar page, logo, cursor glow | ~19 MB idle (blur, dock, motion, spot, bar) | 0% (clock wakes once a minute; everything else is Windows events) |
+| 2026-12-18 | v1.0 step 1: Hub (make your own theme), delete own themes | no change at idle (the Hub page is built only when opened) | 0% |
 
 Notes for v0.5 step 1:
 - While the Spot box is open Lumen uses about 45-50 MB (app list, icons, Windows Search). When it

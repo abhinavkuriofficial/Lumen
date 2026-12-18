@@ -32,6 +32,18 @@ public static class ThemeEngine
 
     private static ResourceDictionary? _activeDictionary;
 
+    /// <summary>A theme as a tidy JSON file (the same format Lumen reads).</summary>
+    public static string ToJson(ThemeDefinition theme) => JsonSerializer.Serialize(theme, new JsonSerializerOptions
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver(),
+    });
+
+    /// <summary>A separate copy of a theme, to change without touching the original.</summary>
+    public static ThemeDefinition Copy(ThemeDefinition theme) =>
+        JsonSerializer.Deserialize<ThemeDefinition>(ToJson(theme), JsonOptions) ?? new ThemeDefinition();
+
     /// <summary>The theme currently on screen.</summary>
     public static ThemeDefinition? Current { get; private set; }
 

@@ -88,7 +88,7 @@ public sealed class ThemesPage : UserControl
         name.TextTrimming = TextTrimming.CharacterEllipsis;
         words.Children.Add(name);
         var by = string.IsNullOrWhiteSpace(theme.Author) ? "" : $"{theme.Author} · ";
-        words.Children.Add(ModuleCatalog.Text($"{by}{(light ? "Light" : "Dark")}{(isUser ? " · imported" : "")}", "Lumen.Text.Caption"));
+        words.Children.Add(ModuleCatalog.Text($"{by}{(light ? "Light" : "Dark")}{(isUser ? " · yours" : "")}", "Lumen.Text.Caption"));
         meta.Children.Add(words);
 
         if (inUse)
@@ -108,6 +108,15 @@ public sealed class ThemesPage : UserControl
             apply.Click += (_, _) => Apply(file);
             meta.Children.Add(apply);
             words.Margin = new Thickness(0, 0, 70, 0);
+            if (isUser)
+            {
+                // Your own or imported themes can be removed (built-in ones cannot).
+                var remove = new GlassButton { Variant = GlassButtonVariant.Ghost, Content = "Delete", Height = 28, Padding = new Thickness(8, 0, 8, 0), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 70, 0) };
+                System.Windows.Automation.AutomationProperties.SetName(remove, $"Delete {theme.Name}");
+                remove.Click += (_, _) => Delete(file, theme.Name);
+                meta.Children.Add(remove);
+                words.Margin = new Thickness(0, 0, 140, 0);
+            }
         }
         stack.Children.Add(meta);
 
@@ -121,6 +130,28 @@ public sealed class ThemesPage : UserControl
             Child = card, BorderThickness = new Thickness(1.5), Margin = new Thickness(0, 0, 12, 12),
             CornerRadius = new CornerRadius(21.5), BorderBrush = (Brush)FindResource("Lumen.Brush.AccentGradient"),
         };
+    }
+
+    private void Delete(string file, string name)
+    {
+        if (MessageBox.Show(Window.GetWindow(this), $"Delete the theme \"{name}\"? This cannot be undone.", "Lumen",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        try
+        {
+            if (ThemeManager.DeleteUserTheme(file))
+            {
+                App.Settings.DarkTheme = ThemeManager.DarkTheme;
+                App.Settings.LightTheme = ThemeManager.LightTheme;
+                App.Settings.Save();
+                Say($"Deleted \"{name}\".");
+            }
+            Build();
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write(ex);
+            Say("Could not delete that theme.");
+        }
     }
 
     private void Apply(string file)
