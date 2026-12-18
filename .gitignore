@@ -486,3 +486,9 @@ $RECYCLE.BIN/
 # Lumen: the *.app rule above is for macOS bundles. Our app project folder is named Lumen.App, so keep it.
 !src/Lumen.App/
 
+
+# Store packaging output and your own Partner Center identity
+packaging/out/
+packaging/store-identity.json
+packaging/bin/
+packaging/obj/

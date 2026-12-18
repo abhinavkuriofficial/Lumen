@@ -213,12 +213,13 @@ public partial class App : Application
         // 3. Window (set as MainWindow before any dock window exists, so closing it closes Lumen)
         //    Started by Windows at sign-in (--startup): open quietly, minimized, so only the dock appears.
         MainWindow = new ThemePreviewWindow();
-        if (e.Args.Contains("--startup")) MainWindow.WindowState = WindowState.Minimized;
+        bool atSignIn = e.Args.Contains("--startup") || StartupRegistration.LaunchedAtSignIn();
+        if (atSignIn) MainWindow.WindowState = WindowState.Minimized;
         MainWindow.Show();
 
         // 4 + 5. Once the window is on screen: first-run setup (it also asks the permission),
         //        then start the modules that are on.
-        bool quietStart = e.Args.Contains("--startup");
+        bool quietStart = atSignIn;
         Dispatcher.BeginInvoke(() =>
         {
             if (SafeMode) return;

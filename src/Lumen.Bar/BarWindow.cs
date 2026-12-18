@@ -35,6 +35,7 @@ internal sealed class BarWindow : Window
     private readonly TextBlock _batteryText = new();
     private readonly Path _batteryIcon = new();
     private readonly TextBlock _clock = new();
+    private Border? _netButton, _batteryButton;
     private readonly DispatcherTimer _minute = new();
     private readonly Dictionary<uint, string> _names = new();
     private AppBar? _appBar;
@@ -110,22 +111,21 @@ internal sealed class BarWindow : Window
         _netIcon.Width = 15; _netIcon.Height = 12; _netIcon.Stretch = Stretch.Uniform; _netIcon.StrokeThickness = 1.5;
         _netIcon.StrokeStartLineCap = PenLineCap.Round; _netIcon.StrokeEndLineCap = PenLineCap.Round;
         _netIcon.VerticalAlignment = VerticalAlignment.Center;
-        _netIcon.Margin = new Thickness(0, 0, 14, 0);
         _netIcon.SetResourceReference(Shape.StrokeProperty, "Lumen.Brush.TextPrimary");
-        _right.Children.Add(_netIcon);
+        _right.Children.Add(_netButton = Clickable(_netIcon, "Wi-Fi and quick settings", QuickSettings, "ms-settings:network-wifi"));
 
         _batteryIcon.Width = 20; _batteryIcon.Height = 11; _batteryIcon.Stretch = Stretch.Uniform; _batteryIcon.StrokeThickness = 1.3;
         _batteryIcon.VerticalAlignment = VerticalAlignment.Center;
         _batteryIcon.SetResourceReference(Shape.StrokeProperty, "Lumen.Brush.TextPrimary");
         _battery.Children.Add(_batteryIcon);
-        _batteryText.Margin = new Thickness(6, 0, 14, 0);
+        _batteryText.Margin = new Thickness(6, 0, 0, 0);
         _batteryText.VerticalAlignment = VerticalAlignment.Center;
         _battery.Children.Add(_batteryText);
-        _right.Children.Add(_battery);
+        _right.Children.Add(_batteryButton = Clickable(_battery, "Battery and quick settings", QuickSettings, "ms-settings:batterysaver"));
 
         _clock.VerticalAlignment = VerticalAlignment.Center;
         _clock.FontWeight = FontWeights.Medium;
-        _right.Children.Add(_clock);
+        _right.Children.Add(Clickable(_clock, "Calendar and notifications", Notifications, "ms-settings:dateandtime"));
         Grid.SetColumn(_right, 2);
         grid.Children.Add(_right);
 
@@ -159,7 +159,7 @@ internal sealed class BarWindow : Window
         _appName.Visibility = _s.ShowAppName ? Visibility.Visible : Visibility.Collapsed;
         _search.Visibility = _s.ShowSearch && BarModule.SearchAvailable?.Invoke() == true ? Visibility.Visible : Visibility.Collapsed;
         _searchKey.Text = SearchKeyText?.Invoke() ?? "";
-        _netIcon.Visibility = _s.ShowNetwork ? Visibility.Visible : Visibility.Collapsed;
+        if (_netButton is not null) _netButton.Visibility = _s.ShowNetwork ? Visibility.Visible : Visibility.Collapsed;
 
         UpdateNetwork();
         UpdateBattery();
@@ -341,7 +341,7 @@ internal sealed class BarWindow : Window
     private void UpdateBattery()
     {
         bool has = GetSystemPowerStatus(out var p) && p.BatteryFlag != 128 && p.BatteryFlag != 255 && p.BatteryLifePercent <= 100;
-        _battery.Visibility = _s.ShowBattery && has ? Visibility.Visible : Visibility.Collapsed;
+        if (_batteryButton is not null) _batteryButton.Visibility = _s.ShowBattery && has ? Visibility.Visible : Visibility.Collapsed;
         if (!has) return;
         int pct = p.BatteryLifePercent;
         bool charging = p.ACLineStatus == 1;
@@ -370,6 +370,48 @@ internal sealed class BarWindow : Window
         p.SetResourceReference(Shape.StrokeProperty, brush);
         return p;
     }
+
+    /// <summary>
+    /// Wrap a status item in a button: left click opens Windows' own panel (quick settings or the
+    /// calendar), right click opens the matching Settings page.
+    /// </summary>
+    private static Border Clickable(FrameworkElement content, string name, Action click, string settingsPage)
+    {
+        var b = new Border
+        {
+            Child = content, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(2, 0, 2, 0),
+            CornerRadius = new CornerRadius(8), Background = Brushes.Transparent, Cursor = Cursors.Hand,
+            VerticalAlignment = VerticalAlignment.Center, ToolTip = name,
+        };
+        System.Windows.Automation.AutomationProperties.SetName(b, name);
+        Hover(b);
+        b.MouseLeftButtonUp += (_, _) => Safe(click);
+        b.MouseRightButtonUp += (_, e) => { e.Handled = true; Safe(() => OpenUri(settingsPage)); };
+        return b;
+    }
+
+    /// <summary>Windows' quick settings (Wi-Fi, sound, battery): the same as pressing Win + A.</summary>
+    private static void QuickSettings() => PressWin(0x41 /* A */);
+
+    /// <summary>Windows' calendar and notifications: the same as pressing Win + N.</summary>
+    private static void Notifications() => PressWin(0x4E /* N */);
+
+    private static void PressWin(byte key)
+    {
+        keybd_event(0x5B, 0, 0, UIntPtr.Zero);
+        keybd_event(key, 0, 0, UIntPtr.Zero);
+        keybd_event(key, 0, 2, UIntPtr.Zero);
+        keybd_event(0x5B, 0, 2, UIntPtr.Zero);
+    }
+
+    // Only Lumen's own fixed ms-settings: pages, never anything from outside.
+    private static void OpenUri(string uri)
+    {
+        if (!uri.StartsWith("ms-settings:", StringComparison.Ordinal)) return;
+        Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+    }
+
+    [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
 
     private static void Hover(Border b)
     {

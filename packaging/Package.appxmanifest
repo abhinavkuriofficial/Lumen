@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Microsoft Store package for Lumen. make-msix.ps1 fills the $...$ values from store-identity.json
+     (copied from Partner Center > Product identity). -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop rescap">
+
+  <Identity Name="$IdentityName$" Publisher="$Publisher$" Version="$Version$" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>$DisplayName$</DisplayName>
+    <PublisherDisplayName>$PublisherDisplayName$</PublisherDisplayName>
+    <Logo>Images\StoreLogo.png</Logo>
+    <Description>A light, modular way to make Windows look and feel your own.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="Lumen" Executable="Lumen.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="$DisplayName$" Description="Dock, top bar, launcher, widgets and themes for Windows."
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Images\Square150x150Logo.png" Square44x44Logo="Images\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Images\Wide310x150Logo.png" Square310x310Logo="Images\Square310x310Logo.png" />
+        <uap:SplashScreen Image="Images\SplashScreen.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- "Start Lumen with Windows" in the Store edition (off until the user turns it on). -->
+        <desktop:Extension Category="windows.startupTask" Executable="Lumen.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="LumenStartup" Enabled="false" DisplayName="Lumen" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- Needed by every regular desktop (Win32) app in the Store. Lumen asks for nothing else:
+         no internet, no camera, no files outside what the user picks. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

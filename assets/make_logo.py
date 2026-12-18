@@ -106,4 +106,14 @@ tile.resize((256, 256), Image.LANCZOS).save(os.path.join(HERE, "lumen-logo-256.p
 orb_only().resize((1024, 1024), Image.LANCZOS).save(os.path.join(HERE, "lumen-orb-1024.png"))
 tile.save(os.path.join(HERE, "..", "src", "Lumen.App", "Lumen.ico"),
           sizes=[(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64), (96, 96), (128, 128), (256, 256)])
+# Store package images (packaging/Images): square tiles use the full logo, wide/splash center it.
+img_dir = os.path.join(HERE, "..", "packaging", "Images")
+os.makedirs(img_dir, exist_ok=True)
+for name, size in [("StoreLogo", 50), ("Square44x44Logo", 44), ("Square150x150Logo", 150), ("Square310x310Logo", 310)]:
+    tile.resize((size, size), Image.LANCZOS).save(os.path.join(img_dir, name + ".png"))
+for name, (w, h) in [("Wide310x150Logo", (310, 150)), ("SplashScreen", (620, 300))]:
+    canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    s = int(h * 0.8)
+    canvas.alpha_composite(tile.resize((s, s), Image.LANCZOS), ((w - s) // 2, (h - s) // 2))
+    canvas.save(os.path.join(img_dir, name + ".png"))
 print("ok")
